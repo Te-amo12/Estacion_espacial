@@ -1,314 +1,1746 @@
 <!DOCTYPE html>
-<html lang="es"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Estación Jeni · Día 9</title>
-<style>
-:root{--bg:#02030a;--card:rgba(14,18,46,.88);--tx:#eaf0ff;--ac:#ff8fc0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-html,body{height:100%;margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
-canvas{display:block;width:100%;height:100%}
-#top{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:0;right:0;text-align:center;font-size:13px;letter-spacing:.15em;color:var(--ac);pointer-events:none;text-shadow:0 0 8px #000}
-#hint{position:fixed;top:calc(env(safe-area-inset-top,0px) + 58px);left:0;right:0;text-align:center;font-size:12px;opacity:.7;pointer-events:none;transition:opacity 1s}
-#joy{position:fixed;left:22px;bottom:calc(env(safe-area-inset-bottom,0px) + 26px);width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.25)}
-#knob{position:absolute;left:36px;top:36px;width:48px;height:48px;border-radius:50%;background:rgba(255,143,192,.6);pointer-events:none}
-#act{position:fixed;right:26px;bottom:calc(env(safe-area-inset-bottom,0px) + 40px);min-width:92px;padding:18px 14px;border-radius:40px;border:2px solid var(--ac);background:rgba(255,143,192,.25);color:var(--tx);font-size:14px;text-align:center;display:none;backdrop-filter:blur(6px);max-width:42vw}
-#pan{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 20px);transform:translateX(-50%);width:min(92vw,440px);background:var(--card);border:1px solid var(--ac);border-radius:18px;padding:18px;display:none;backdrop-filter:blur(8px);box-shadow:0 0 30px rgba(255,143,192,.3)}
-#pan h2{margin:0 0 8px;font-size:18px;color:var(--ac)}
-#pan p{margin:0 0 14px;white-space:pre-line;line-height:1.5;font-size:16px}
-#pan .r{display:flex;gap:8px;justify-content:space-between;align-items:center}
-#pan button{background:transparent;color:var(--tx);border:1px solid rgba(255,255,255,.4);border-radius:20px;padding:9px 16px;font-size:14px}
-#pan button.p{background:var(--ac);color:#220018;border-color:var(--ac)}
-.sb{position:fixed;right:12px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:rgba(14,18,46,.6);color:var(--tx);font-size:18px;padding:0}#run{top:calc(env(safe-area-inset-top,0px) + 56px)}#snd{top:calc(env(safe-area-inset-top,0px) + 108px)}#fl{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .6s}
-</style></head><body>
-<canvas id="c"></canvas>
-<div id="top">ESTACIÓN JENI · MISIÓN DÍA <span id="dia"></span><br><span id="prog" style="font-size:12px;opacity:.85;color:var(--tx)">✦ Descubrimientos 0/6</span></div>
-<div id="hint">Joystick para caminar · desliza para mirar · acércate a las consolas</div>
-<div id="joy"><div id="knob"></div></div>
-<button id="act"></button><button id="run" class="sb">🏃</button><button id="snd" class="sb">🔇</button><div id="fl"></div>
-<div id="pan"><h2 id="pt"></h2><p id="px"></p><div class="r"><button id="pp">‹</button><span id="pn" style="font-size:12px;opacity:.7"></span><button id="pnx" class="p">Siguiente ›</button><button id="pc">Cerrar</button></div></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>
-window.onerror=(m,s,l,c)=>{const d=document.createElement('pre');d.style.cssText='position:fixed;left:8px;top:90px;right:8px;color:#ffb0b0;font:11px monospace;white-space:pre-wrap;z-index:9;background:#000b;margin:0;padding:6px';d.textContent='ERROR: '+m+' @'+l+':'+c;document.body.appendChild(d)};
-/* ===== TUS TEXTOS: edítalos aquí ===== */
-const D={nombre:"Jenifer",inicio:"2026-11-15",firma:"— B.",
-telescopio:[
-{t:"🪐 Planeta Jeni",p:"Aquí cada día dura un abrazo.\nTemperatura: 36.5° (de tus abrazos).\nVida detectada: una rosa muy bonita."},
-{t:"🌍 Planeta Bruce",p:"Un planeta pequeño y torpe\nque solo gira alrededor de ti.\nÓrbita: siempre cerca."},
-{t:"🌕 Luna Tortuga",p:"Despacio, tranquila y redonda.\nDicen que quien la mira\nsonríe sin querer."},
-{t:"💜 Planeta lejano",p:"Está a millones de kilómetros,\npero sigue más cerca\nque cualquier cosa sin ti."}],
-radio:[
-"Control de misión a comandante Jenifer:\neres mi destino favorito\nen todo el universo.",
-"Transmisión 2: hoy también\nme acordé de tu risa\ny el día mejoró.",
-"Transmisión 3: si te pierdes entre estrellas,\nsigue la que parpadea más fuerte:\nesa soy yo pensando en ti.",
-"Transmisión 4: gracias por escucharme\naunque hable de código\ny de cosas raras.",
-"Transmisión 5: no hace falta cohete,\nsolo tu mano para llegar\na cualquier parte.",
-"Transmisión 6: te mando un abrazo\nen frecuencia 98.4.\nÁbrelo con cuidado, es grande.",
-"Transmisión 7: contigo aprendí que la distancia\nmás corta entre dos personas\nes un “te quiero”.",
-"Transmisión 8: fin del mensaje.\nPero no del cariño: ese\nno tiene fin."],
-tortuga:[
-"Soy Tortu, la astronauta oficial.\nMi misión: cuidarte\ny recordarte que vas muy bien.",
-"Voy despacio, pero llego.\nComo tú: poquito a poquito\nsiempre alcanzas lo que quieres.",
-"Hoy me pusieron el casco\ny me dijeron que soy tu\nmascota espacial favorita. ♡"]};
-/* ========================================= */
-const $=i=>document.getElementById(i),V3=THREE.Vector3;
-const dias=Math.max(1,Math.floor((Date.now()-new Date(D.inicio))/864e5)+1);$("dia").textContent=dias;
-const cn=$("c"),R=new THREE.WebGLRenderer({canvas:cn,antialias:true,powerPreference:"high-performance"});
-let pr=Math.min(devicePixelRatio,1.5),pf=0,pn=0; /* arranca en 1.5 y el bucle adaptativo sube a 2 si hay margen */R.setPixelRatio(pr);R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.15;const AN=Math.min(4,R.capabilities.getMaxAnisotropy()); /* 4x basta en móvil */
-const S=new THREE.Scene();S.background=new THREE.Color(0x02030a);
-const cam=new THREE.PerspectiveCamera(70,1,.05,400);cam.rotation.order="YXZ";cam.position.set(0,1.6,2.5);
-function rs(){R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}addEventListener("resize",rs);rs();
-/* texturas */
-const tex=(w,h,f,rep)=>{const c=document.createElement("canvas");c.width=w;c.height=h;f(c.getContext("2d"),w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;if(rep)t.repeat.set(rep[0],rep[1]);t.anisotropy=AN;return t};
-const hexT=(fill,line,rep)=>tex(288,333,(x)=>{x.scale(3,3);x.fillStyle=fill;x.fillRect(0,0,96,111);x.strokeStyle=line;x.lineWidth=3;for(let j=-1;j<3;j++)for(let i=-1;i<3;i++){const cx=i*96+(j%2?48:0),cy=j*55.5;x.beginPath();for(let k=0;k<6;k++){const a=k*Math.PI/3;x[k?"lineTo":"moveTo"](cx+32*Math.cos(a),cy+32*Math.sin(a))}x.closePath();x.stroke()}},rep);
-const wallT0=rep=>tex(512,512,(x,w,h)=>{x.fillStyle="#1b2552";x.fillRect(0,0,w,h);x.strokeStyle="#0b1030";x.lineWidth=4;x.strokeRect(6,6,w-12,h-12);x.fillStyle="#2c3a7a";x.fillRect(14,14,w-28,h-28);x.fillStyle="#7fe0ff";x.fillRect(14,h/2-3,w-28,6);x.fillStyle="#9aa6d8";[[20,20],[w-20,20],[20,h-20],[w-20,h-20]].forEach(p=>{x.beginPath();x.arc(p[0],p[1],4,0,7);x.fill()})},rep);
-const planT=(cols,seed)=>tex(512,256,(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);cols.forEach((c,i)=>g.addColorStop(i/(cols.length-1),c));x.fillStyle=g;x.fillRect(0,0,w,h);for(let i=0;i<60;i++){x.fillStyle=`rgba(255,255,255,${.04+((i*seed)%7)/90})`;x.fillRect(0,(i*37*seed)%h,w,4+(i%5)*3)}});
-/* entorno procedural (PMREM, una sola vez) */
-const envS=new THREE.Scene();envS.add(new THREE.Mesh(new THREE.SphereGeometry(10,16,8),new THREE.MeshBasicMaterial({color:0x101a40,side:THREE.BackSide})));
-[[0xff6fb0,-6,2,0],[0x4fe0ff,6,2,0],[0xffffff,0,8,0],[0xff8fc0,0,1,-8],[0x7fc8ff,0,1,8]].forEach(a=>{const m=new THREE.Mesh(new THREE.BoxGeometry(4,1.2,.2),new THREE.MeshBasicMaterial({color:new THREE.Color(a[0]).multiplyScalar(3)}));m.position.set(a[1],a[2],a[3]);m.lookAt(0,0,0);envS.add(m)});
-try{const pm=new THREE.PMREMGenerator(R);S.environment=pm.fromScene(envS,.04).texture;pm.dispose()}catch(e){console.warn(e)}
-/* normalMap + roughnessMap falsos para paneles (256px, se generan una vez) */
-const hc=document.createElement('canvas');hc.width=hc.height=256;const hq=hc.getContext('2d');
-hq.fillStyle='#808080';hq.fillRect(0,0,256,256);hq.strokeStyle='#202020';hq.lineWidth=6;hq.strokeRect(4,4,248,248);hq.strokeStyle='#bbb';hq.lineWidth=2;hq.strokeRect(10,10,236,236);
-hq.fillStyle='#fff';[[24,24],[232,24],[24,232],[232,232],[128,24],[128,232]].forEach(p=>{hq.beginPath();hq.arc(p[0],p[1],6,0,7);hq.fill()});
-for(let i=0;i<900;i++){const v=Math.random()*255|0;hq.fillStyle='rgba('+v+','+v+','+v+',.08)';hq.fillRect(Math.random()*256,Math.random()*256,3,3)}
-const hd_=hq.getImageData(0,0,256,256).data,nc=document.createElement('canvas');nc.width=nc.height=256;const nq=nc.getContext('2d'),no=nq.createImageData(256,256);
-const HH=(x,y)=>hd_[(((y+256)%256)*256+((x+256)%256))*4]/255;
-for(let y=0;y<256;y++)for(let x=0;x<256;x++){const a=(HH(x-1,y)-HH(x+1,y))*3,b=(HH(x,y+1)-HH(x,y-1))*3,l=Math.hypot(a,b,1),i=(y*256+x)*4;no.data[i]=(a/l*.5+.5)*255;no.data[i+1]=(b/l*.5+.5)*255;no.data[i+2]=(1/l*.5+.5)*255;no.data[i+3]=255}
-nq.putImageData(no,0,0);
-const tx2=(c,r)=>{const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.copy(r);t.anisotropy=AN;return t},NM=r=>tx2(nc,r),RM=r=>tx2(hc,r);
-const wallT=rep=>{const t=wallT0(rep);t.userData={wl:1};return t};
-/* luces */
-S.add(new THREE.AmbientLight(0x8090ff,.55),new THREE.HemisphereLight(0xaabbff,0x221133,.5));
-const lh=new THREE.PointLight(0xff6fb0,1.6,9);lh.position.set(0,1.6,-1.5);S.add(lh);
-const lc=new THREE.PointLight(0x66ccff,1.1,10);lc.position.set(0,3,-1);S.add(lc);
-const l2=new THREE.PointLight(0xff8fc0,1.3,6);l2.position.set(3.2,1.5,-4);S.add(l2);
-/* materiales / helpers */
-const st=o=>{if(o.envMapIntensity===undefined)o.envMapIntensity=.6;if(o.map&&o.map.userData&&o.map.userData.wl){const r=o.map.repeat;o.normalMap=NM(r);o.roughnessMap=RM(r);o.roughness=1;o.metalness=.8;o.normalScale=new THREE.Vector2(1.2,1.2)}return new THREE.MeshStandardMaterial(o)},M={metal:st({color:0x34417a,metalness:.8,roughness:.2}),osc:st({color:0x0f1535,roughness:.6}),blanco:st({color:0xe8eeff,roughness:.4,metalness:.15}),laton:st({color:0xd9b36a,metalness:.8,roughness:.2})};
-const emU=(c,i=1.5)=>st({color:0x05060c,emissive:c,emissiveIntensity:i}); /* emisivo ÚNICO (para los que se animan) */
-const _em={},em=(c,i=1.5)=>_em[c+'|'+i]||(_em[c+'|'+i]=emU(c,i)); /* emisivo COMPARTIDO: mismo color+intensidad = mismo material */
-const box=(w,h,d,m,x,y,z,p=S)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);p.add(o);return o};
-/* ===== OPTIMIZACIÓN: fusión de geometrías =====
-   Batch acumula piezas (caja, cilindro, esfera...) ya colocadas y rotadas en el espacio LOCAL del grupo padre,
-   y flush() las funde en UNA sola BufferGeometry por material -> 1 draw call por material en vez de 1 por pieza.
-   (Equivalente a BufferGeometryUtils.mergeGeometries, pero sin depender de otro script del CDN: en r128 esa utilidad no viene en three.min.js.) */
-function mergeG(gs){let nv=0,ni=0;gs.forEach(g=>{nv+=g.attributes.position.count;ni+=g.index.count});
-const P=new Float32Array(nv*3),N=new Float32Array(nv*3),U=new Float32Array(nv*2),I=new(nv>65535?Uint32Array:Uint16Array)(ni);let vo=0,io=0;
-gs.forEach(g=>{const a=g.attributes,ix=g.index.array;P.set(a.position.array,vo*3);N.set(a.normal.array,vo*3);U.set(a.uv.array,vo*2);for(let i=0;i<ix.length;i++)I[io+i]=ix[i]+vo;vo+=a.position.count;io+=ix.length;g.dispose()});
-const r=new THREE.BufferGeometry();r.setAttribute('position',new THREE.BufferAttribute(P,3));r.setAttribute('normal',new THREE.BufferAttribute(N,3));r.setAttribute('uv',new THREE.BufferAttribute(U,2));r.setIndex(new THREE.BufferAttribute(I,1));r.computeBoundingSphere();return r}
-const _p=new V3(),_q=new THREE.Quaternion(),_s=new V3(),_e=new THREE.Euler(),_mx=new THREE.Matrix4();
-function Batch(){const m=new Map(),api={
- add(g,mat,x=0,y=0,z=0,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1){g.applyMatrix4(_mx.compose(_p.set(x,y,z),_q.setFromEuler(_e.set(rx,ry,rz)),_s.set(sx,sy,sz)));(m.get(mat)||m.set(mat,[]).get(mat)).push(g);return api},
- box(w,h,d,mat,x,y,z){return api.add(new THREE.BoxGeometry(w,h,d),mat,x,y,z)},
- cyl(a,b,h,mat,x,y,z,seg=16){return api.add(new THREE.CylinderGeometry(a,b,h,seg),mat,x,y,z)},
- flush(parent){m.forEach((gs,mat)=>parent.add(new THREE.Mesh(mergeG(gs),mat)));m.clear();return parent}};return api}
-/* ===== materiales y geometrías COMPARTIDAS (se crean una sola vez) ===== */
-const GLS=st({color:0xaaddff,transparent:true,opacity:.12,roughness:.05,metalness:.9,depthWrite:false}), /* cristal de las pantallas */
-INDM=new THREE.MeshBasicMaterial(),INDG=new THREE.SphereGeometry(.03,6,4),                              /* LEDs de las consolas */
-CABM=st({color:0x0c1024,roughness:.5,metalness:.4}),PL=new THREE.PlaneGeometry(1.3,.65);                /* cables / plano de pantalla */
-/* referencias de lo que se anima en el bucle */
-let rdDisc,wvTex,lensM;
-/* sala */
-const fl=new THREE.Mesh(new THREE.PlaneGeometry(9,10),new THREE.MeshStandardMaterial({color:0x04101c,emissive:0x0a6070,emissiveIntensity:.5,roughness:.8}));fl.rotation.x=-Math.PI/2;fl.position.set(0,0,-1);S.add(fl);
-{const hr=.36,hw=Math.sqrt(3)*hr,hm_=new THREE.InstancedMesh(new THREE.CylinderGeometry(hr*.93,hr*.93,.05,6),st({color:0xffffff,metalness:.85,roughness:.35}),320),d_=new THREE.Object3D(),c_=new THREE.Color();let n=0;
-for(let r=0;;r++){const z=-5.7+r*hr*1.5;if(z>3.7)break;for(let x=-4.5+hw/2+(r%2?hw/2:0);x<4.5-hw/2+.01;x+=hw){d_.position.set(x,.025,z);d_.updateMatrix();hm_.setMatrixAt(n,d_.matrix);hm_.setColorAt(n,c_.setHSL(.62,.4,.12+Math.random()*.06));n++}}
-hm_.count=n;hm_.geometry.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,0,-1),8);S.add(hm_)}
-/* sala: paredes, marcos, pilares, rieles y tiras de luz = 1 malla por material (RB) */
-const RB=Batch(),wLR=st({map:wallT([4,1.5])}),fw=st({map:wallT([2,1])}); /* paredes izq/der comparten material y texturas */
-RB.box(9,.1,10,M.osc,0,3.45,-1);
-RB.box(.2,3.5,10,wLR,-4.5,1.75,-1);RB.box(.2,3.5,10,wLR,4.5,1.75,-1);
-RB.box(9,3.5,.2,st({map:wallT([3,1.5])}),0,1.75,4);
-RB.box(9,.9,.2,fw,0,.45,-6);RB.box(9,.65,.2,fw,0,3.12,-6);RB.box(1.7,1.95,.2,fw,-3.65,1.87,-6);RB.box(1.7,1.95,.2,fw,3.65,1.87,-6);
-[.92,2.8].forEach(y=>RB.box(5.8,.1,.3,M.laton,0,y,-5.95));
-[-2.8,2.8].forEach(x=>RB.box(.1,1.95,.3,M.laton,x,1.87,-5.95));
-for(let i=-1;i<=1;i++)RB.box(.25,.05,6,em(0xbfe8ff,2),i*2.6,3.38,-1);
-for(let z=-4;z<=3;z+=2.3)[-4.38,4.38].forEach(x=>RB.box(.12,3.5,.3,M.metal,x,1.75,z));
-[-4.36,4.36].forEach(x=>RB.box(.05,.06,10,em(0x7fe0ff,2),x,.12,-1));RB.box(9,.05,.05,em(0xff8fc0,1.6),0,.12,3.9);
-RB.flush(S);
-const gl=new THREE.Mesh(new THREE.PlaneGeometry(5.6,1.9),new THREE.MeshStandardMaterial({color:0xaaddff,transparent:true,opacity:.1,roughness:.03,metalness:.9,envMapIntensity:1.2,depthWrite:false}));gl.position.set(0,1.87,-5.9);S.add(gl);
-/* espacio exterior */
-const sp=new Float32Array(2400);for(let i=0;i<800;i++){const a=Math.random()*6.28,b=Math.random()*1.6-.5,r=150;sp[i*3]=Math.cos(a)*Math.cos(b)*r;sp[i*3+1]=Math.sin(b)*r*.7;sp[i*3+2]=-Math.abs(Math.sin(a)*Math.cos(b))*r-10}
-const sg=new THREE.BufferGeometry();sg.setAttribute("position",new THREE.BufferAttribute(sp,3));sg.setAttribute('seed',new THREE.BufferAttribute(Float32Array.from({length:800},()=>Math.random()*6.28),1));
-const SM=new THREE.ShaderMaterial({uniforms:{uT:{value:0},uPR:{value:pr}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,vertexShader:'attribute float seed;uniform float uT;uniform float uPR;varying float vA;void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=uPR*(1.6+mod(seed,2.)*1.2);vA=.55+.45*sin(uT*2.+seed*9.);}',fragmentShader:'varying float vA;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(.85,.92,1.,smoothstep(.5,.1,d)*vA);}'});S.add(new THREE.Points(sg,SM));
-const planets=[];
-function planeta(r,x,y,z,cols,seed,sp_=.05){const t=planT(cols,seed),m=new THREE.Mesh(new THREE.SphereGeometry(r,64,40),st({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.6,roughness:1}));m.position.set(x,y,z);S.add(m);const at=new THREE.Mesh(new THREE.SphereGeometry(r*1.13,32,20),new THREE.ShaderMaterial({uniforms:{c:{value:new THREE.Color(cols[1])}},vertexShader:'varying vec3 n;void main(){n=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform vec3 c;varying vec3 n;void main(){float i=pow(max(.68-dot(n,vec3(0.,0.,1.)),0.),3.);gl_FragColor=vec4(c*2.,1.)*i;}',side:THREE.BackSide,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false}));at.position.copy(m.position);S.add(at);m.userData.i=planets.length;planets.push([m,sp_]);return m}
-const jeni=planeta(7,-9,3,-34,["#ff9fcf","#ff5fa8","#ffc3e0","#d63f8e"],3);
-const rg=new THREE.Mesh(new THREE.RingGeometry(9.5,13.5,64),new THREE.MeshBasicMaterial({color:0xffd0ea,side:2,transparent:true,opacity:.6}));rg.position.copy(jeni.position);rg.rotation.x=1.25;rg.rotation.y=.3;S.add(rg);
-planeta(3,12,5,-45,["#7fc8ff","#2f6fd8","#9fe0ff","#1b3f9a"],5);
-planeta(2.2,3,9,-28,["#9be8a8","#3aa860","#c8f5c0","#2b7a48"],7);
-planeta(6,26,-4,-80,["#c9a0ff","#7a4fd0","#e0c8ff","#4a2a90"],11);
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Estación Jeni · Misión Espacial 3D</title>
 
-/* holograma */
-const hg=new THREE.Group();hg.position.set(0,0,-1.5);S.add(hg);
-const cyl=new THREE.Mesh(new THREE.CylinderGeometry(.7,.85,.2,32),M.metal);cyl.position.y=.1;hg.add(cyl);
-const rn=new THREE.Mesh(new THREE.TorusGeometry(.65,.03,8,40),emU(0xff8fc0,2.5));rn.rotation.x=Math.PI/2;rn.position.y=.22;hg.add(rn);
-/* base del holograma: disco + anillos y emisores instanciados */
-const bd=cm(.95,.98,.05,M.osc,0,.025,0,hg,32);
-const hSp=new THREE.InstancedMesh(new THREE.CylinderGeometry(.03,.05,.1,8),new THREE.MeshBasicMaterial({color:0xff9fd0}),8);hg.add(hSp);
-{const d_=new THREE.Object3D(),rI2=new THREE.InstancedMesh(new THREE.TorusGeometry(1,.03,6,40).rotateX(Math.PI/2),M.metal,4);
-[[.25,.2],[.4,.2],[.52,.2],[.9,.07]].forEach((a,i)=>{d_.position.set(0,a[1],0);d_.scale.set(a[0],1,a[0]);d_.updateMatrix();rI2.setMatrixAt(i,d_.matrix)});rI2.geometry.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.2,0),1);hg.add(rI2);
-d_.scale.set(1,1,1);for(let i=0;i<8;i++){const a=i/8*6.283;d_.position.set(Math.cos(a)*.87,.1,Math.sin(a)*.87);d_.updateMatrix();hSp.setMatrixAt(i,d_.matrix)}hSp.geometry.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.1,0),1.2)}
-const hs=new THREE.Shape();hs.moveTo(0,-.5);hs.bezierCurveTo(-.9,.1,-.5,.8,0,.35);hs.bezierCurveTo(.5,.8,.9,.1,0,-.5);
-const heart=new THREE.Mesh(new THREE.ExtrudeGeometry(hs,{depth:.18,bevelEnabled:true,bevelSize:.04,bevelThickness:.04}),new THREE.ShaderMaterial({uniforms:{uT:{value:0}},transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,vertexShader:'varying float vY;varying vec3 vN;void main(){vY=position.y;vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform float uT;varying float vY;varying vec3 vN;void main(){float s=.5+.5*sin(vY*70.-uT*5.);float f=pow(1.-abs(vN.z),1.5);float a=.18+.5*f+.3*s;gl_FragColor=vec4(1.,.55,.78,a);}'}));heart.scale.setScalar(.6);heart.position.y=1.3;hg.add(heart);
-const wf=new THREE.Mesh(new THREE.IcosahedronGeometry(.55,1),new THREE.MeshBasicMaterial({color:0xffc0e0,wireframe:true,transparent:true,opacity:.35}));wf.position.y=1.3;hg.add(wf);
-/* ayudas de detalle (greebling) */
-function cm(a,b,h,m,x,y,z,p,s=16){const o=new THREE.Mesh(new THREE.CylinderGeometry(a,b,h,s),m);o.position.set(x,y,z);p.add(o);return o}
-const ui=k=>tex(512,256,(x,w,h)=>{x.fillStyle='#03121a';x.fillRect(0,0,w,h);const c=k?'#ff8fc0':'#4fe0ff';x.strokeStyle=c;x.fillStyle=c;x.globalAlpha=.22;x.lineWidth=1;for(let i=0;i<=w;i+=32){x.beginPath();x.moveTo(i,0);x.lineTo(i,h);x.stroke()}for(let j=0;j<=h;j+=32){x.beginPath();x.moveTo(0,j);x.lineTo(w,j);x.stroke()}x.globalAlpha=1;x.lineWidth=2;x.strokeRect(6,6,w-12,h-12);x.font='bold 18px monospace';x.fillText(k?'RADIO // 98.4 MHz':'TELESCOPIO // ESCANEO',16,32);x.font='11px monospace';for(let i=0;i<9;i++)x.fillText((k?'TX-':'OBJ-')+(1000+i*37)+' '+'#'.repeat(3+(i*5)%9),16,56+i*15);
-if(k){for(let i=0;i<40;i++){const v=8+Math.abs(Math.sin(i*.7)*Math.cos(i*.31))*60;x.fillRect(190+i*7.5,h-18-v,5,v)}} /* radar y onda ahora son overlays animados (ver pantalla) */
-});
-function consolaBase(g,col,sx){const B=Batch(),E=em(col,2.2);
-B.box(2.5,.1,.9,M.osc,0,.05,0);B.box(2.4,.7,.8,M.blanco,0,.45,0);B.box(2.45,.05,.85,M.metal,0,.82,0);
-[-1,1].forEach(s=>{B.box(.1,.6,.7,M.metal,s*1.24,.45,0);B.box(.06,.5,.04,M.laton,s*1.02,.45,.41)});
-B.box(2.2,.14,.02,M.osc,0,.32,.405);B.box(2.3,.04,.02,E,0,.12,.41);
-B.box(.6,.22,.03,M.metal,0,.6,.41);B.box(.5,.22,.03,M.metal,.8,.6,.41);B.box(.4,.02,.005,E,.8,.6,.43);
-B.box(.12,.12,.1,M.metal,sx,.9,-.12);                                                        /* soporte de la pantalla */
-for(let i=0;i<6;i++)B.box(.5,.015,.02,M.osc,-.8,.5+i*.04,.41);                              /* rejilla de ventilación */
-[[-1.13,0],[-1.13,.2],[1.13,.1],[1.13,-.1]].forEach(a=>B.cyl(.05,.055,.04,M.metal,a[0],.865,a[1],10)); /* perillas */
-B.flush(g); /* todo lo anterior = 1 malla por material (5) en vez de ~17 */
-/* LEDs de colores: InstancedMesh (1 draw call, color por instancia) */
-const d=new THREE.Object3D(),cols=[0xff3b3b,0x3b8bff,0x3bff7a],c=new THREE.Color(),ind=new THREE.InstancedMesh(INDG,INDM,22);
-for(let i=0;i<22;i++){if(i<12)d.position.set(-1+i*.18,.87,.34);else d.position.set(.2+(i-12)*.09,.32,.42);d.updateMatrix();ind.setMatrixAt(i,d.matrix);ind.setColorAt(i,c.setHex(cols[(i*7)%3]))}
-ind.geometry.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.7,.2),1.7);g.add(ind)}
-function pantalla(g,k){const t=ui(k),sx=k?-.3:.45,sg=new THREE.Group();sg.position.set(sx,1.3,-.12);sg.rotation.x=-.25;g.add(sg);
-const B=Batch();B.box(1.4,.75,.06,M.osc,0,0,-.02);[-1,1].forEach(q=>B.box(.05,.75,.08,M.metal,q*.7,0,-.02));B.flush(sg); /* marco fusionado */
-const s=new THREE.Mesh(PL,st({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:1.1,roughness:.4}));s.position.z=.015;sg.add(s);
-if(k){ /* RADIO: onda de sonido que se desplaza (textura sin costura 512x128, solo cambia offset.x) */
-wvTex=tex(512,128,(x,w,h)=>{x.strokeStyle='#ff8fc0';x.lineWidth=3;for(let l=0;l<3;l++){x.beginPath();for(let i=0;i<=w;i++){const a=i/w*6.2832,y=h/2+Math.sin(a*(3+l*2))*Math.sin(a+l*1.3)*(h*.42-l*7);i?x.lineTo(i,y):x.moveTo(0,y)}x.stroke()}});
-const wv=new THREE.Mesh(new THREE.PlaneGeometry(.76,.19),new THREE.MeshBasicMaterial({map:wvTex,transparent:true,depthWrite:false,toneMapped:false}));wv.position.set(.213,.07,.022);sg.add(wv)}
-else{ /* TELESCOPIO: radar (disco 256x256 transparente) que gira sobre su eje Y; el grupo lo deja de cara a la pantalla */
-const rt=tex(256,256,(x)=>{const c=128;x.fillStyle='rgba(79,224,255,.07)';x.beginPath();x.arc(c,c,122,0,7);x.fill();x.strokeStyle='#4fe0ff';x.lineWidth=2;[30,60,90,120].forEach(r=>{x.beginPath();x.arc(c,c,r,0,7);x.stroke()});
-x.beginPath();x.moveTo(c-122,c);x.lineTo(c+122,c);x.moveTo(c,c-122);x.lineTo(c,c+122);x.stroke();
-x.fillStyle='rgba(79,224,255,.28)';x.beginPath();x.moveTo(c,c);x.arc(c,c,120,-1.25,-.2);x.closePath();x.fill();x.lineWidth=3;x.beginPath();x.moveTo(c,c);x.lineTo(c+118*Math.cos(-.2),c+118*Math.sin(-.2));x.stroke();
-[['#ff8fc0',-30,-24],['#7fc8ff',34,18],['#9be8a8',8,-60],['#c9a0ff',62,30]].forEach(d=>{x.fillStyle=d[0];x.beginPath();x.arc(c+d[1]*1.3,c+d[2]*1.3,8,0,7);x.fill()})});
-rdDisc=new THREE.Mesh(new THREE.CircleGeometry(.23,40).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:rt,transparent:true,depthWrite:false,toneMapped:false}));
-const rdG=new THREE.Group();rdG.position.set(.35,-.02,.022);rdG.rotation.x=Math.PI/2;rdG.add(rdDisc);sg.add(rdG)}
-const gl2=new THREE.Mesh(PL,GLS);gl2.position.z=.03;sg.add(gl2)}
-/* consolas */
-function consola(x,col){const g=new THREE.Group();g.position.set(x,0,-5.1);S.add(g);consolaBase(g,col,x>0?-.3:.45);pantalla(g,x>0);return g}
-consola(-3.2,0x4fe0ff);consola(3.2,0xff8fc0);
-const tb=new THREE.Group();tb.position.set(-3.95,.85,-5.15);S.add(tb);
-{/* lente: cristal translúcido, metálico y con emisivo cian suave (pulsa en el bucle) */
-const GL=lensM=st({color:0x99ccff,metalness:.9,roughness:.05,transparent:true,opacity:.6,depthWrite:false,emissive:0x33c8e6,emissiveIntensity:.5});
-const B=Batch();B.cyl(.2,.26,.08,M.metal,0,.04,0);B.cyl(.07,.09,.3,M.metal,0,.23,0);[-1,1].forEach(s=>B.box(.04,.3,.1,M.metal,s*.13,.5,0));B.box(.3,.04,.1,M.metal,0,.36,0);B.flush(tb); /* trípode fusionado */
-const tt=new THREE.Group();tt.position.y=.55;tt.rotation.x=-.6;tb.add(tt);
-const T=Batch();T.cyl(.1,.1,.9,M.blanco,0,.3,0);T.cyl(.04,.04,.25,M.metal,0,-.25,0);T.cyl(.05,.05,.04,M.osc,0,-.38,0);T.cyl(.145,.11,.14,M.metal,0,.82,0);
-T.cyl(.1,.1,.02,GL,0,.89,0);T.add(new THREE.SphereGeometry(.1,16,8,0,6.2832,0,1.5708),GL,0,.9,0,0,0,0,1,.4,1); /* disco + cúpula convexa de cristal al final del tubo */
-T.flush(tt);
-const rI=new THREE.InstancedMesh(new THREE.TorusGeometry(.105,.016,6,16).rotateX(Math.PI/2),M.laton,5),d_=new THREE.Object3D();for(let i=0;i<5;i++){d_.position.set(0,-.05+i*.2,0);d_.updateMatrix();rI.setMatrixAt(i,d_.matrix)}rI.geometry.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.4,0),.6);tt.add(rI);
-const ll=new THREE.PointLight(0x66ccff,.9,3);ll.position.y=.95;tt.add(ll)}
-const ant=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,1.2,8),M.laton);ant.position.set(3.7,1.5,-5.3);S.add(ant);
-const ball=new THREE.Mesh(new THREE.SphereGeometry(.07,12,8),em(0xff6fb0,3));ball.position.set(3.7,2.1,-5.3);S.add(ball);
-/* Tortu */
-const tg=new THREE.Group();tg.position.set(1.9,0,.6);S.add(tg);
-const sh=new THREE.Mesh(new THREE.SphereGeometry(.4,12,8),st({map:hexT('#3aa860','#1b6b3a',[2,2]),roughness:.7,flatShading:true}));sh.scale.set(1,.65,1.15);sh.position.y=.35;tg.add(sh);
-const hd=new THREE.Mesh(new THREE.SphereGeometry(.18,8,6),st({color:0x8fdc9a,flatShading:true,roughness:.6}));hd.position.set(0,.45,.5);tg.add(hd);
-{const legM=st({color:0x8fdc9a,flatShading:true}),Bl=Batch();[[-.25,.3],[.25,.3],[-.25,-.3],[.25,-.3]].forEach(p=>Bl.add(new THREE.SphereGeometry(.1,6,5),legM,p[0],.1,p[1]));Bl.flush(tg)} /* 4 patas = 1 malla */
-const hm=new THREE.Mesh(new THREE.SphereGeometry(.26,20,14),new THREE.MeshStandardMaterial({color:0xaaddff,transparent:true,opacity:.28,roughness:.1,metalness:.5}));hm.position.set(0,.5,.5);tg.add(hm);
-/* antenas del casco: 2 varillas + 2 puntas emisivas (2 mallas en total); el grupo ag se balancea en el bucle */
-const tipM=st({color:0x05060c,emissive:0xff6fb0,emissiveIntensity:2.5}),ag=new THREE.Group();ag.position.set(0,.74,.5);tg.add(ag);
-{const Ba=Batch();[-1,1].forEach(q=>{Ba.add(new THREE.CylinderGeometry(.008,.012,.28,6).translate(0,.14,0),M.laton,q*.1,0,0,0,0,-q*.35);Ba.add(new THREE.SphereGeometry(.025,8,6),tipM,q*.196,.263,0)});Ba.flush(ag)}
-{const sv=new THREE.InstancedMesh(new THREE.SphereGeometry(.03,6,4),new THREE.MeshBasicMaterial(),7),d_=new THREE.Object3D(),c_=new THREE.Color();
-[[0,80],[60,50],[-60,50],[120,40],[-120,40],[180,45],[0,40]].forEach((q,i)=>{const a=q[0]*Math.PI/180,e=q[1]*Math.PI/180;d_.position.set(.4*Math.cos(e)*Math.sin(a),.35+.26*Math.sin(e),.46*Math.cos(e)*Math.cos(a));d_.updateMatrix();sv.setMatrixAt(i,d_.matrix);sv.setColorAt(i,c_.setHex(i%2?0xff6fb0:0x4fe0ff))});sv.geometry.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.4,0),.7);tg.add(sv)}
-/* ===== extras ===== */
-let shake=0,jumpT=0,jc=0,fin=0,sx=0,sy=0;const seen=new Set(),rc=new THREE.Raycaster(),COL=[[0,-1.5,1.05],[-3,1.5,.6],[1.9,.6,.55]];
-const glowT=tex(128,128,(x)=>{const g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.3,'rgba(255,255,255,.35)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,128,128)});
-const glow=(c,s,x,y,z)=>{const m=new THREE.Sprite(new THREE.SpriteMaterial({map:glowT,color:c,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));m.scale.set(s,s,1);m.position.set(x,y,z);S.add(m);return m};
-const gH=glow(0xff6fb0,3,0,1.3,-1.5); /* halo del holograma: flota junto al corazón */glow(0xff6fb0,.8,3.7,2.1,-5.3);glow(0x4fe0ff,2.2,-3.2,1.1,-4.8);glow(0xff8fc0,2.2,3.2,1.1,-4.8);glow(0xff8fc0,24,-9,3,-34.5);glow(0x7fc8ff,9,12,5,-45.5);
-const carta=tex(512,256,(x,w,h)=>{x.fillStyle='#050a1e';x.fillRect(0,0,w,h);for(let i=0;i<180;i++){x.fillStyle='rgba(255,255,255,'+(.3+Math.random()*.7)+')';x.fillRect(Math.random()*w,Math.random()*h,2,2)}x.strokeStyle='#ff8fc0';x.lineWidth=3;x.fillStyle='#ffd0ea';const pts=[];for(let a=0;a<=12;a++){const t=a/12*6.283,hx=16*Math.pow(Math.sin(t),3),hy=13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t);pts.push([w/2+hx*6.5,h/2-hy*6.5+5])}x.beginPath();pts.forEach((p,i)=>x[i?'lineTo':'moveTo'](p[0],p[1]));x.stroke();pts.forEach(p=>{x.beginPath();x.arc(p[0],p[1],3,0,7);x.fill()});x.font='bold 17px sans-serif';x.textAlign='center';x.fillText('CONSTELACIÓN DE '+D.nombre.toUpperCase(),w/2,h-12)});
-box(4.4,2.3,.06,M.laton,0,1.9,3.85);const cp=new THREE.Mesh(new THREE.PlaneGeometry(4.2,2.1),new THREE.MeshBasicMaterial({map:carta}));cp.position.set(0,1.9,3.8);cp.rotation.y=Math.PI;S.add(cp);
-/* rosa */
-const rg2=new THREE.Group();rg2.position.set(-3,0,1.5);S.add(rg2);
-const pd=new THREE.Mesh(new THREE.LatheGeometry([[.46,0],[.47,.05],[.38,.1],[.33,.3],[.33,.55],[.4,.7],[.42,.84],[.36,.88],[0,.88]].map(a=>new THREE.Vector2(a[0],a[1])),24),st({color:0xe8eeff,roughness:.4,metalness:.15,side:THREE.DoubleSide}));rg2.add(pd);
-{const rr=new THREE.InstancedMesh(new THREE.TorusGeometry(1,.05,6,24).rotateX(Math.PI/2),M.laton,3),d_=new THREE.Object3D();[[.48,.07],[.35,.45],[.43,.8]].forEach((a,i)=>{d_.position.set(0,a[1],0);d_.scale.set(a[0],1,a[0]);d_.updateMatrix();rr.setMatrixAt(i,d_.matrix)});rr.geometry.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.5,0),.6);rg2.add(rr)}
-const tp=new THREE.Mesh(new THREE.CylinderGeometry(.4,.4,.05,32),M.laton);tp.position.y=.92;rg2.add(tp);
-const rose=new THREE.Group();rose.position.y=1.1;rg2.add(rose);const rl=new THREE.PointLight(0xff4f8f,.45,2.5);rl.position.y=.3;rose.add(rl);
-{/* tallo + 20 pétalos fusionados: 3 mallas (antes 21 mallas y 21 materiales) */
-const pm1=st({color:0xe0245e,roughness:.5,emissive:0x550022,emissiveIntensity:.5}),pm2=st({color:0xff4f8f,roughness:.5,emissive:0x550022,emissiveIntensity:.5}),Bp=Batch();
-Bp.cyl(.015,.015,.35,st({color:0x2e8b57}),0,.1,0,8);
-for(let i=0;i<4;i++)for(let k=0;k<5;k++){const a=k/5*6.28+i*.6,r=.09-i*.02;Bp.add(new THREE.SphereGeometry(.07-i*.012,16,10),i<3?pm1:pm2,Math.cos(a)*r,.3+i*.015,Math.sin(a)*r,0,-a,0,1,1.25,.55)}
-Bp.flush(rose)}
-const dome=new THREE.Mesh(new THREE.SphereGeometry(.4,32,16,0,6.283,0,1.5708),new THREE.MeshStandardMaterial({color:0xcceeff,transparent:true,opacity:.18,roughness:.05,metalness:.3}));dome.position.y=.95;rg2.add(dome);glow(0xff4f8f,1.4,-3,1.5,1.5);
-/* palanca de salto */
-const lv=new THREE.Group();lv.position.set(4.28,1.3,1.8);S.add(lv);
-box(.2,.8,.5,M.metal,0,0,0,lv);const hdl=new THREE.Group();hdl.position.set(-.12,-.15,0);lv.add(hdl);
-const arm=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.5,10),M.laton);arm.position.y=.25;hdl.add(arm);
-const kb=new THREE.Mesh(new THREE.SphereGeometry(.07,16,12),em(0xff3b7a,2));kb.position.y=.52;hdl.add(kb);glow(0xff3b7a,.6,4.1,1.5,1.8);
-/* estrellas fugaces */
-const shoot=[];for(let i=0;i<3;i++){const m=new THREE.Mesh(new THREE.PlaneGeometry(5,.06),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,blending:THREE.AdditiveBlending}));m.userData.t=-1-i*2;m.rotation.z=.15;S.add(m);shoot.push(m)}
-/* polvo flotante: un solo Points, animado en el shader */
-const dN=260,dp=new Float32Array(dN*3),ds=new Float32Array(dN);for(let i=0;i<dN;i++){dp[i*3]=(Math.random()-.5)*8;dp[i*3+1]=Math.random()*3.2;dp[i*3+2]=Math.random()*9-5;ds[i]=Math.random()*6.28}
-const dg=new THREE.BufferGeometry();dg.setAttribute('position',new THREE.BufferAttribute(dp,3));dg.setAttribute('seed',new THREE.BufferAttribute(ds,1));
-const dm=new THREE.ShaderMaterial({uniforms:{uT:{value:0},uPR:{value:2}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,vertexShader:'attribute float seed;uniform float uT;uniform float uPR;varying float vA;void main(){vec3 p=position+vec3(sin(uT*.15+seed*3.),sin(uT*.1+seed*5.)*.4,cos(uT*.12+seed*2.))*.35;vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;gl_PointSize=uPR*(14.+seed*2.)/-mv.z;vA=.25+.25*sin(uT+seed*7.);}',fragmentShader:'varying float vA;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(1.,.85,.95,smoothstep(.5,.0,d)*vA);}'});
-S.add(new THREE.Points(dg,dm));
-/* nebulosas: sprites aditivos */
-const nebT=tex(256,256,(x)=>{x.fillStyle='#000';x.fillRect(0,0,256,256);for(let i=0;i<40;i++){const px=128+(Math.random()-.5)*130,py=128+(Math.random()-.5)*130,r=30+Math.random()*50,g=x.createRadialGradient(px,py,0,px,py,r);g.addColorStop(0,'rgba(255,255,255,.22)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,256,256)}});
-const neb=[[0xff4f9a,-30,12,-110,120],[0x5a7bff,40,-6,-120,140],[0x9a4fff,0,25,-130,150],[0x4fe0ff,-60,-10,-125,100]].map(a=>{const m=new THREE.Sprite(new THREE.SpriteMaterial({map:nebT,color:a[0],blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.55}));m.scale.set(a[4],a[4],1);m.position.set(a[1],a[2],a[3]);S.add(m);return m});
-/* remaches instanciados (1 draw call) */
-{const rv=new THREE.InstancedMesh(new THREE.SphereGeometry(.04,8,6),M.laton,160),d_=new THREE.Object3D();let n=0;for(let z=-4;z<=3;z+=2.3)[-1,1].forEach(sd=>[-.09,.09].forEach(o=>{for(let y=.35;y<3.3;y+=.33){d_.position.set(sd*4.31,y,z+o);d_.updateMatrix();rv.setMatrixAt(n++,d_.matrix)}}));rv.count=n;rv.geometry.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,1.7,-.5),7);S.add(rv)}
-/* hover + cámara cinemática */
-/* cables */
-const CB=Batch(),cab=p=>{CB.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p.map(a=>new THREE.Vector3(a[0],a[1],a[2]))),20,.025,5),CABM)};
-[-1,1].forEach(s=>{cab([[s*2,.4,-5.15],[s*1.6,.1,-4.9],[s*1.2,.02,-4],[s*1,.02,-2.9],[s*.8,.04,-2.1]]);cab([[s*4,.9,-5.45],[s*4.2,1.6,-5.6],[s*4.25,2.6,-5.75],[s*3.9,3.35,-5.5]])});
-CB.flush(S); /* los 4 cables = 1 malla */
-const HV={tel:tb,rad:ball,tor:tg,holo:hg,rosa:rg2,salto:lv};
-const FOC={tel:{x:-2.7,z:-3.2,lx:-3.2,lz:-5.1,ly:1.05},rad:{x:2.7,z:-3.2,lx:3.2,lz:-5.1,ly:1.05}};
-/* sonido */
-let ac,mg;
-function snd(){if(ac){mg.gain.value=mg.gain.value?0:.06;$('snd').textContent=mg.gain.value?'🔊':'🔇';return}ac=new(window.AudioContext||window.webkitAudioContext)();mg=ac.createGain();mg.gain.value=.06;mg.connect(ac.destination);[110,164.8,220,277.2,329.6].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),l=ac.createOscillator(),lg=ac.createGain();o.type='sine';o.frequency.value=f;g.gain.value=.18;l.frequency.value=.07+i*.03;lg.gain.value=.12;l.connect(lg);lg.connect(g.gain);o.connect(g);g.connect(mg);o.start();l.start()});$('snd').textContent='🔊'}
-const ping=(f=660)=>{if(!ac||!mg.gain.value)return;const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;o.type='triangle';o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(f*1.5,n+.15);g.gain.setValueAtTime(2,n);g.gain.exponentialRampToValueAtTime(.001,n+.4);o.connect(g);g.connect(mg);o.start();o.stop(n+.4)};
-$('snd').onclick=snd;$('run').onclick=()=>{run=!run;$('run').style.background=run?'var(--ac)':''};
-/* interacciones */
-const sets={tel:{n:"Telescopio",it:D.telescopio.map(a=>[a.t,a.p])},rad:{n:"Radio de la misión",it:D.radio.map((p,i)=>["📻 Transmisión "+(i+1),p+(i==D.radio.length-1?"\n"+D.firma:"")])},tor:{n:"Tortu",it:D.tortuga.map(p=>["🐢 Tortu",p])},
-holo:{n:"Holograma",it:[["💗 Corazón de la nave","Llevamos "+dias+" días de misión,\ncomandante "+D.nombre+".\nTodo el sistema funciona\ngracias a ti. "+D.firma]]}};
-sets.rosa={n:'Rosa',it:[['🌹 La rosa de Jeni','Esta rosa no se marchita.\nSolo florece más\ncada vez que sonríes.'],['🌹 Instrucciones de cuidado','Riégala con abrazos,\nmírala con cariño\ny recuerda que es tuya.']]};
-sets.salto={n:'Salto',fx:()=>{shake=1.2;jumpT=2.5;$('fl').style.opacity=1;setTimeout(()=>$('fl').style.opacity=0,350);ping(300)},it:[['🚀 Salto a Planeta Jeni','Coordenadas fijadas:\ndonde estés tú.\nLlegada estimada: ahora.'],['🚀 Salto a Luna Tortuga','Destino: despacio y juntos.\nCombustible: risas.'],['🚀 Salto a Planeta Bruce','Aquí aterrizo yo\ncada vez que me escribes.'],['🚀 Salto al futuro','No sé qué hay allí,\npero te veo a ti.\n'+D.firma]]};
-sets.fin={n:'Final',it:[['🌌 Misión cumplida','Descubriste todos los secretos\nde la nave, '+D.nombre+'.\nEl mayor descubrimiento\nsiempre fuiste tú. '+D.firma]]};
-for(const k in sets)sets[k].k=k;
-const spots=[[-3.2,-4.4,'Mirar por el telescopio','tel'],[3.2,-4.4,'Escuchar la radio','rad'],[1.9,.6,'Hablar con Tortu','tor'],[0,-1.5,'Ver el holograma','holo'],[-3,1.5,'Ver la rosa','rosa'],[3.7,1.8,'Palanca de salto estelar','salto']];
-let cur=null,set=null,idx=0;
-const pan=$("pan");
-function show(){const a=set.it[idx];if(set.k!='fin')seen.add(set.k);$('prog').textContent='✦ Descubrimientos '+seen.size+'/6';ping();$("pt").textContent=a[0];$("px").textContent=a[1];$("pn").textContent=(idx+1)+" / "+set.it.length;$("pnx").style.display=$("pp").style.display=set.it.length>1?"":"none";pan.style.display="block"}
-$("act").onclick=()=>{if(!cur)return;set=sets[cur[3]];idx=set.k=='salto'?(jc++)%set.it.length:0;if(set.fx)set.fx();if(FOC[set.k]){back={x:cam.position.x,z:cam.position.z,yaw,pitch};const f=FOC[set.k],dx=f.lx-f.x,dz=f.lz-f.z;foc={x:f.x,z:f.z,yaw:Math.atan2(-dx,-dz),pitch:Math.atan2(f.ly-1.6,Math.hypot(dx,dz))};focT=1.5}show()};
-$("pnx").onclick=()=>{idx=(idx+1)%set.it.length;show()};$("pp").onclick=()=>{idx=(idx-1+set.it.length)%set.it.length;show()};
-$("pc").onclick=()=>{set=null;pan.style.display='none';if(back){foc=back;focT=1.4;back=null}if(seen.size>=6&&!fin){fin=1;setTimeout(()=>{set=sets.fin;idx=0;show()},600)}};
-/* controles */
-let yaw=0,pitch=0,jx=0,jy=0,jid=null;const keys={},joy=$("joy"),kn=$("knob");
-function mv(e){const r=joy.getBoundingClientRect(),h=r.width/2;let dx=e.clientX-r.left-h,dy=e.clientY-r.top-h;const l=Math.hypot(dx,dy),k=l>h?h/l:1;dx*=k;dy*=k;kn.style.transform=`translate(${dx}px,${dy}px)`;jx=dx/h;jy=dy/h;const m=Math.hypot(jx,jy);if(m<.15){jx=jy=0}else{const q=Math.min(1,(m-.15)/.85);jx=jx/m*q;jy=jy/m*q}}
-joy.onpointerdown=e=>{jid=e.pointerId;joy.setPointerCapture(jid);mv(e)};joy.onpointermove=e=>{if(e.pointerId===jid)mv(e)};
-joy.onpointerup=joy.onpointercancel=()=>{jid=null;jx=jy=0;kn.style.transform=""};
-let lid=null,lx=0,ly=0;
-cn.onpointerdown=e=>{lid=e.pointerId;lx=e.clientX;ly=e.clientY;cn.setPointerCapture(lid);sx=lx;sy=ly;if(!ac)snd();$("hint").style.opacity=0};
-cn.onpointermove=e=>{if(e.pointerId!==lid)return;yaw-=(e.clientX-lx)*.005;pitch=Math.max(-1.2,Math.min(1.2,pitch-(e.clientY-ly)*.005));lx=e.clientX;ly=e.clientY};
-cn.onpointercancel=()=>{lid=null};cn.onpointerup=e=>{if(e.pointerId!==lid)return;lid=null;if(Math.hypot(e.clientX-sx,e.clientY-sy)<8&&!set){rc.setFromCamera({x:e.clientX/innerWidth*2-1,y:-e.clientY/innerHeight*2+1},cam);const h=rc.intersectObjects(planets.map(a=>a[0]))[0];if(h){set=sets.tel;idx=h.object.userData.i;show()}}};
-addEventListener("keydown",e=>{keys[e.code]=1;if(e.code=="KeyE"||e.code=="Enter")$("act").click()});addEventListener("keyup",e=>keys[e.code]=0);
-setTimeout(()=>$("hint").style.opacity=0,9000);
-/* bucle */
-let vx=0,vz=0,bob=0,run=false,sYaw=0,sPit=0,foc=null,back=null,focT=0;
-const rj=()=>{jid=null;jx=jy=0;kn.style.transform=''};joy.onlostpointercapture=rj;
-addEventListener('pointerup',e=>{if(e.pointerId===jid)rj()});addEventListener('pointercancel',e=>{if(e.pointerId===jid)rj()});
-addEventListener('blur',()=>{rj();for(const k in keys)keys[k]=0});document.addEventListener('visibilitychange',()=>{rj();for(const k in keys)keys[k]=0});
-const clk=new THREE.Clock();
-(function loop(){requestAnimationFrame(loop);const dt=Math.min(clk.getDelta(),.05),t=clk.elapsedTime;
-let fx=jx+((keys.KeyD||keys.ArrowRight)?1:0)-((keys.KeyA||keys.ArrowLeft)?1:0),fz=jy+((keys.KeyS||keys.ArrowDown)?1:0)-((keys.KeyW||keys.ArrowUp)?1:0);
-const l=Math.hypot(fx,fz);if(l>1){fx/=l;fz/=l}
-const tg_=set?0:(run||keys.ShiftLeft?4.2:2.4),ka=Math.min(1,dt*20);vx+=(fx*tg_-vx)*ka;vz+=(fz*tg_-vz)*ka;if(Math.abs(vx)<.01)vx=0;if(Math.abs(vz)<.01)vz=0;
-{const sy_=Math.sin(yaw),cy_=Math.cos(yaw);cam.position.x+=(vx*cy_+vz*sy_)*dt;cam.position.z+=(-vx*sy_+vz*cy_)*dt}bob+=Math.hypot(vx,vz)*dt*2.2;
-const p=cam.position;p.x=Math.max(-4,Math.min(4,p.x));p.z=Math.max(-4.3,Math.min(3.5,p.z));
-COL.forEach(c=>{const dx=p.x-c[0],dz=p.z-c[1],dd=Math.hypot(dx,dz)||.01;if(dd<c[2]){p.x=c[0]+dx/dd*c[2];p.z=c[1]+dz/dd*c[2]}});p.y=1.6+Math.sin(bob)*.012*Math.min(1,Math.hypot(vx,vz)/2);
-if(foc){const k=Math.min(1,dt*3.5),d=a=>Math.atan2(Math.sin(a),Math.cos(a));p.x+=(foc.x-p.x)*k;p.z+=(foc.z-p.z)*k;yaw+=d(foc.yaw-yaw)*k;pitch+=(foc.pitch-pitch)*k;if(!set&&((focT-=dt)<=0||Math.abs(fx)+Math.abs(fz)>.1||lid!==null))foc=null}
-const fv=(set&&foc)?52:70;if(Math.abs(cam.fov-fv)>.05){cam.fov+=(fv-cam.fov)*Math.min(1,dt*4);cam.updateProjectionMatrix()}
-sYaw+=(yaw-sYaw)*Math.min(1,dt*30);sPit+=(pitch-sPit)*Math.min(1,dt*30);cam.rotation.set(sPit+shake*Math.sin(t*50)*.012,sYaw+shake*Math.cos(t*43)*.012,0);
-pf+=dt;pn++;if(pn>=40){const f=pf/pn;pf=pn=0;if(f>.026&&pr>1){pr=Math.max(1,pr-.25);R.setPixelRatio(pr);rs()}else if(f<.0175&&pr<Math.min(devicePixelRatio,2)){pr=Math.min(pr+.25,Math.min(devicePixelRatio,2));R.setPixelRatio(pr);rs()}}
-if(!set){cur=null;let best=1.9;spots.forEach(s=>{const d=Math.hypot(p.x-s[0],p.z-s[1]);if(d<best){best=d;cur=s}});const b=$('act'),k=cur?cur[2]:'';if(b._k!==k){b._k=k;b.style.display=cur?'block':'none';if(cur)b.textContent=k}}else{const b=$('act');if(b._k!==''){b._k='';b.style.display='none'}}
-hSp.rotation.y=t*.6;heart.material.uniforms.uT.value=t;heart.rotation.y=t*.8;wf.rotation.y=-t*.5;wf.rotation.x=t*.3;rn.material.emissiveIntensity=2+Math.sin(t*3);
-/* --- vida: todo con Math.sin(t) / t, sin crear objetos en el bucle --- */
-const fy=1.3+Math.sin(t*1.6)*.07;heart.position.y=fy;wf.position.y=fy+Math.sin(t*1.6+.6)*.02;gH.position.y=fy; /* holograma flotando */
-rdDisc.rotation.y=t*.45;                  /* radar: gira lento sobre su eje Y */
-wvTex.offset.x=(t*.1)%1;                  /* radio: la onda se desplaza (textura con repeat) */
-lensM.emissiveIntensity=.5+Math.sin(t*2)*.15;  /* lente: brillo cian respirando */
-lh.intensity=1.5+Math.sin(t*2.5)*.3;SM.uniforms.uT.value=t;dm.uniforms.uT.value=t;neb.forEach((m,i)=>m.material.rotation=t*.01*(i+1));
-for(const k in HV){const o=HV[k],s=(cur&&cur[3]==k&&!set)?1.05:1;o.scale.x+=(s-o.scale.x)*.15;o.scale.y=o.scale.z=o.scale.x}
-rose.rotation.y=t*.4;hdl.rotation.z+=((jumpT>0?-.9:.5)-hdl.rotation.z)*Math.min(1,dt*6);
-shoot.forEach(m=>{const u=m.userData;u.t+=dt;if(u.t>0&&u.t<1.2){m.position.set(18-u.t*30,8-u.t*3-(u.i||0),-60);m.material.opacity=Math.sin(u.t/1.2*Math.PI)}else{m.material.opacity=0;if(u.t>=1.2){u.t=-(2+Math.random()*4);u.i=Math.random()*3}}});ball.material.emissiveIntensity=2.5+Math.sin(t*6)*1.5;
-tg.position.y=Math.sin(t*1.5)*.02;tg.rotation.y=Math.sin(t*.6)*.5-.3;ag.rotation.z=Math.sin(t*2.2)*.05;tipM.emissiveIntensity=2+Math.sin(t*5)*1.2; /* antenas de Tortu */
-planets.forEach(a=>a[0].rotation.y+=a[1]*dt*(1+jumpT*30));rg.rotation.z+=.01*dt;jumpT=Math.max(0,jumpT-dt);shake=Math.max(0,shake-dt*.5);
-try{R.render(S,cam)}catch(e){if(!window._re){window._re=1;window.onerror(e.message,'render',0,0)}}})();
-</script></body></html>
+  <!-- =========================================================
+       BLOQUE 1: UI RESPONSIVE Y ADAPTACIÓN MÓVIL (PORTRAIT / LANDSCAPE)
+       ========================================================= -->
+  <style>
+    :root {
+      --bg: #02030a;
+      --tx: #eaf0ff;
+      --ac: #ff8fc0;
+      --cyan: #4fe0ff;
+      --glass: rgba(14, 18, 46, 0.72);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--tx);
+      font-family: system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    canvas#c {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* HUD Superior */
+    #top {
+      position: absolute;
+      top: calc(env(safe-area-inset-top, 0px) + 1.5vh);
+      left: 50%;
+      transform: translateX(-50%);
+      width: 90vw;
+      text-align: center;
+      font-size: clamp(11px, 3.2vw, 14px);
+      letter-spacing: 0.14em;
+      color: var(--ac);
+      pointer-events: none;
+      text-shadow: 0 0 10px rgba(0, 0, 0, 0.9);
+      z-index: 4;
+    }
+
+    #prog {
+      display: inline-block;
+      margin-top: 3px;
+      font-size: clamp(10px, 2.8vw, 12px);
+      color: var(--cyan);
+      opacity: 0.9;
+    }
+
+    #hint {
+      position: absolute;
+      top: calc(env(safe-area-inset-top, 0px) + 8.5vh);
+      left: 5vw;
+      right: 5vw;
+      text-align: center;
+      font-size: clamp(11px, 3vw, 13px);
+      color: var(--tx);
+      opacity: 0.85;
+      pointer-events: none;
+      transition: opacity 0.8s ease;
+      text-shadow: 0 2px 6px #000;
+      z-index: 4;
+    }
+
+    /* Botones flotantes superiores (Correr / Audio) */
+    .sb {
+      position: absolute;
+      right: calc(env(safe-area-inset-right, 0px) + 3.5vw);
+      width: clamp(42px, 11vw, 50px);
+      height: clamp(42px, 11vw, 50px);
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: var(--glass);
+      color: var(--tx);
+      font-size: clamp(16px, 4.5vw, 20px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(6px);
+      z-index: 5;
+      cursor: pointer;
+    }
+
+    #run { top: calc(env(safe-area-inset-top, 0px) + 8vh); }
+    #snd { top: calc(env(safe-area-inset-top, 0px) + 16vh); }
+
+    /* Joystick Virtual (Esquina inferior izquierda) */
+    #joy {
+      position: absolute;
+      left: calc(env(safe-area-inset-left, 0px) + 5vw);
+      bottom: calc(env(safe-area-inset-bottom, 0px) + 4vh);
+      width: clamp(104px, 27vw, 132px);
+      height: clamp(104px, 27vw, 132px);
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.07);
+      border: 2px solid rgba(79, 224, 255, 0.35);
+      box-shadow: 0 0 18px rgba(79, 224, 255, 0.15);
+      z-index: 5;
+    }
+
+    #knob {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 42%;
+      height: 42%;
+      margin-left: -21%;
+      margin-top: -21%;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ffcce6, var(--ac));
+      box-shadow: 0 0 12px rgba(255, 143, 192, 0.7);
+      pointer-events: none;
+    }
+
+    /* Botón de Acción Físico en Pantalla (Esquina inferior derecha) */
+    #act {
+      position: absolute;
+      right: calc(env(safe-area-inset-right, 0px) + 5vw);
+      bottom: calc(env(safe-area-inset-bottom, 0px) + 5.5vh);
+      min-width: clamp(110px, 30vw, 165px);
+      max-width: 46vw;
+      padding: clamp(14px, 3.5vw, 18px) clamp(16px, 4vw, 22px);
+      border-radius: 40px;
+      border: 2px solid var(--ac);
+      background: rgba(255, 143, 192, 0.28);
+      color: var(--tx);
+      font-weight: 600;
+      font-size: clamp(13px, 3.5vw, 15px);
+      letter-spacing: 0.04em;
+      text-align: center;
+      display: none;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 0 22px rgba(255, 143, 192, 0.4);
+      z-index: 6;
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.2s ease;
+    }
+
+    #act:active {
+      transform: scale(0.95);
+      background: rgba(255, 143, 192, 0.5);
+    }
+
+    /* Flash de salto estelar */
+    #fl {
+      position: absolute;
+      inset: 0;
+      background: #fff;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.5s ease;
+      z-index: 10;
+    }
+
+    /* Ajustes específicos para modo Horizontal (Landscape) en celulares */
+    @media (orientation: landscape) {
+      #joy {
+        width: clamp(92px, 16vw, 120px);
+        height: clamp(92px, 16vw, 120px);
+        left: calc(env(safe-area-inset-left, 0px) + 3.5vw);
+        bottom: calc(env(safe-area-inset-bottom, 0px) + 4vh);
+      }
+      #act {
+        right: calc(env(safe-area-inset-right, 0px) + 3.5vw);
+        bottom: calc(env(safe-area-inset-bottom, 0px) + 5vh);
+        min-width: clamp(120px, 18vw, 170px);
+        max-width: 34vw;
+      }
+      #run { top: calc(env(safe-area-inset-top, 0px) + 4vh); right: calc(env(safe-area-inset-right, 0px) + 3vw); }
+      #snd { top: calc(env(safe-area-inset-top, 0px) + 18vh); right: calc(env(safe-area-inset-right, 0px) + 3vw); }
+      #hint { top: calc(env(safe-area-inset-top, 0px) + 12vh); }
+    }
+  </style>
+
+  <!-- Import Map oficial para Three.js v0.169.0 -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="c"></canvas>
+
+  <div id="top">
+    ESTACIÓN JENI · MISIÓN DÍA <span id="dia"></span><br>
+    <span id="prog">✦ Descubrimientos 0/6</span>
+  </div>
+  <div id="hint">Joystick para moverte · desliza para mirar · toca planetas o usa consolas</div>
+
+  <div id="joy"><div id="knob"></div></div>
+  <button id="act"></button>
+  <button id="run" class="sb" aria-label="Correr">🏃</button>
+  <button id="snd" class="sb" aria-label="Sonido">🔇</button>
+  <div id="fl"></div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+    /* =========================================================
+       DATOS PERSONALES (INTACTOS)
+       ========================================================= */
+    const D = {
+      nombre: "Jenifer",
+      inicio: "2026-11-15",
+      firma: "— B.",
+      telescopio: [
+        { t: "🪐 Planeta Jeni", p: "Aquí cada día dura un abrazo.\nTemperatura: 36.5° (de tus abrazos).\nVida detectada: una rosa muy bonita." },
+        { t: "🌍 Planeta Bruce", p: "Un planeta pequeño y torpe\nque solo gira alrededor de ti.\nÓrbita: siempre cerca." },
+        { t: "🌕 Luna Tortuga", p: "Despacio, tranquila y redonda.\nDicen que quien la mira\nsonríe sin querer." },
+        { t: "💜 Planeta lejano", p: "Está a millones de kilómetros,\npero sigue más cerca\nque cualquier cosa sin ti." }
+      ],
+      radio: [
+        "Control de misión a comandante Jenifer:\neres mi destino favorito\nen todo el universo.",
+        "Transmisión 2: hoy también\nme acordé de tu risa\ny el día mejoró.",
+        "Transmisión 3: si te pierdes entre estrellas,\nsigue la que parpadea más fuerte:\nesa soy yo pensando en ti.",
+        "Transmisión 4: gracias por escucharme\naunque hable de código\ny de cosas raras.",
+        "Transmisión 5: no hace falta cohete,\nsolo tu mano para llegar\na cualquier parte.",
+        "Transmisión 6: te mando un abrazo\nen frecuencia 98.4.\nÁbrelo con cuidado, es grande.",
+        "Transmisión 7: contigo aprendí que la distancia\nmás corta entre dos personas\nes un “te quiero”.",
+        "Transmisión 8: fin del mensaje.\nPero no del cariño: ese\nno tiene fin."
+      ],
+      tortuga: [
+        "Soy Tortu, la astronauta oficial.\nMi misión: cuidarte\ny recordarte que vas muy bien.",
+        "Voy despacio, pero llego.\nComo tú: poquito a poquito\nsiempre alcanzas lo que quieres.",
+        "Hoy me pusieron el casco\ny me dijeron que soy tu\nmascota espacial favorita. ♡"
+      ]
+    };
+
+    /* =========================================================
+       CONFIGURACIÓN BASE, RENDERER, LUCES Y MATERIALES COMPARTIDOS
+       ========================================================= */
+    const $ = id => document.getElementById(id);
+    const dias = Math.max(1, Math.floor((Date.now() - new Date(D.inicio)) / 864e5) + 1);
+    $("dia").textContent = dias;
+
+    const canvas = $("c");
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      powerPreference: "high-performance"
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight, false);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+
+    // Optimización de Sombras: activas con mapa ligero 1024x1024
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x02030a);
+
+    const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.05, 400);
+    camera.rotation.order = "YXZ";
+    camera.position.set(0, 1.6, 2.5);
+
+    const MAX_ANISO = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+
+    // Helper para texturas procedurales ligeras (max 512x512, SRGBColorSpace)
+    function makeTex(w, h, drawFn, rep) {
+      const c = document.createElement("canvas");
+      c.width = Math.min(w, 512);
+      c.height = Math.min(h, 512);
+      drawFn(c.getContext("2d"), c.width, c.height);
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      if (rep) t.repeat.set(rep[0], rep[1]);
+      t.anisotropy = MAX_ANISO;
+      return t;
+    }
+
+    // Texturas reutilizables
+    const hexTex = makeTex(256, 256, (ctx, w, h) => {
+      ctx.fillStyle = "#3aa860";
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#1b6b3a";
+      ctx.lineWidth = 6;
+      for (let j = -1; j < 4; j++) {
+        for (let i = -1; i < 4; i++) {
+          const cx = i * 85 + (j % 2 ? 42.5 : 0);
+          const cy = j * 49;
+          ctx.beginPath();
+          for (let k = 0; k < 6; k++) {
+            const a = (k * Math.PI) / 3;
+            const px = cx + 28 * Math.cos(a);
+            const py = cy + 28 * Math.sin(a);
+            k ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+          }
+          ctx.closePath();
+          ctx.stroke();
+        }
+      }
+    }, [2, 2]);
+
+    const makeWallTex = (rep) => makeTex(512, 512, (ctx, w, h) => {
+      ctx.fillStyle = "#1b2552";
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#0b1030";
+      ctx.lineWidth = 6;
+      ctx.strokeRect(6, 6, w - 12, h - 12);
+      ctx.fillStyle = "#2c3a7a";
+      ctx.fillRect(16, 16, w - 32, h - 32);
+      ctx.fillStyle = "#7fe0ff";
+      ctx.fillRect(16, h / 2 - 3, w - 32, 6);
+      ctx.fillStyle = "#9aa6d8";
+      [[22, 22], [w - 22, 22], [22, h - 22], [w - 22, h - 22]].forEach(([px, py]) => {
+        ctx.beginPath();
+        ctx.arc(px, py, 5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }, rep);
+
+    const makePlanetTex = (cols, seed) => makeTex(512, 256, (ctx, w, h) => {
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      cols.forEach((c, i) => g.addColorStop(i / (cols.length - 1), c));
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+      for (let i = 0; i < 55; i++) {
+        ctx.fillStyle = `rgba(255,255,255,${0.04 + ((i * seed) % 7) / 90})`;
+        ctx.fillRect(0, (i * 37 * seed) % h, w, 4 + (i % 5) * 3);
+      }
+    });
+
+    // Entorno PMREM para reflejos metálicos Synthwave
+    const envScene = new THREE.Scene();
+    envScene.add(new THREE.Mesh(
+      new THREE.SphereGeometry(10, 16, 8),
+      new THREE.MeshBasicMaterial({ color: 0x101a40, side: THREE.BackSide })
+    ));
+    [[0xff6fb0, -6, 2, 0], [0x4fe0ff, 6, 2, 0], [0xffffff, 0, 8, 0], [0xff8fc0, 0, 1, -8]].forEach(([col, x, y, z]) => {
+      const m = new THREE.Mesh(
+        new THREE.BoxGeometry(4, 1.2, 0.2),
+        new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(2.8) })
+      );
+      m.position.set(x, y, z);
+      m.lookAt(0, 0, 0);
+      envScene.add(m);
+    });
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(envScene, 0.04).texture;
+    pmrem.dispose();
+
+    // Iluminación optimizada
+    scene.add(new THREE.AmbientLight(0x8090ff, 0.55));
+    scene.add(new THREE.HemisphereLight(0xaabbff, 0x221133, 0.5));
+
+    // DirectionalLight principal con shadowMap 1024x1024
+    const dirLight = new THREE.DirectionalLight(0xdce8ff, 1.1);
+    dirLight.position.set(2.5, 5.5, 2.0);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.set(1024, 1024);
+    dirLight.shadow.camera.near = 0.5;
+    dirLight.shadow.camera.far = 16;
+    const dCam = 6.5;
+    dirLight.shadow.camera.left = -dCam;
+    dirLight.shadow.camera.right = dCam;
+    dirLight.shadow.camera.top = dCam;
+    dirLight.shadow.camera.bottom = -dCam;
+    dirLight.shadow.bias = -0.001;
+    scene.add(dirLight);
+
+    const lh = new THREE.PointLight(0xff6fb0, 1.5, 9);
+    lh.position.set(0, 1.6, -1.5);
+    scene.add(lh);
+
+    const lc = new THREE.PointLight(0x66ccff, 1.1, 10);
+    lc.position.set(0, 3, -1);
+    scene.add(lc);
+
+    // MATERIALES COMPARTIDOS (Definidos UNA SOLA VEZ)
+    const MAT = {
+      metal: new THREE.MeshStandardMaterial({ color: 0x34417a, metalness: 0.8, roughness: 0.22, envMapIntensity: 0.7 }),
+      oscuro: new THREE.MeshStandardMaterial({ color: 0x0f1535, metalness: 0.4, roughness: 0.6, envMapIntensity: 0.5 }),
+      blanco: new THREE.MeshStandardMaterial({ color: 0xe8eeff, metalness: 0.15, roughness: 0.4, envMapIntensity: 0.5 }),
+      laton: new THREE.MeshStandardMaterial({ color: 0xd9b36a, metalness: 0.85, roughness: 0.2, envMapIntensity: 0.8 }),
+      cristal: new THREE.MeshStandardMaterial({ color: 0xaaddff, transparent: true, opacity: 0.11, roughness: 0.04, metalness: 0.9, envMapIntensity: 1.2, depthWrite: false }),
+      cable: new THREE.MeshStandardMaterial({ color: 0x0c1024, roughness: 0.5, metalness: 0.4 }),
+      wallSide: new THREE.MeshStandardMaterial({ map: makeWallTex([4, 1.5]), metalness: 0.65, roughness: 0.35 }),
+      wallFront: new THREE.MeshStandardMaterial({ map: makeWallTex([2, 1]), metalness: 0.65, roughness: 0.35 }),
+      wallBack: new THREE.MeshStandardMaterial({ map: makeWallTex([3, 1.5]), metalness: 0.65, roughness: 0.35 }),
+      emCyan: new THREE.MeshStandardMaterial({ color: 0x05060c, emissive: 0x4fe0ff, emissiveIntensity: 2.0 }),
+      emPink: new THREE.MeshStandardMaterial({ color: 0x05060c, emissive: 0xff8fc0, emissiveIntensity: 2.0 }),
+      emIce: new THREE.MeshStandardMaterial({ color: 0x05060c, emissive: 0xbfe8ff, emissiveIntensity: 2.0 }),
+      ledBasic: new THREE.MeshBasicMaterial(),
+      petal1: new THREE.MeshStandardMaterial({ color: 0xe0245e, roughness: 0.5, emissive: 0x550022, emissiveIntensity: 0.5 }),
+      petal2: new THREE.MeshStandardMaterial({ color: 0xff4f8f, roughness: 0.5, emissive: 0x550022, emissiveIntensity: 0.5 }),
+      stem: new THREE.MeshStandardMaterial({ color: 0x2e8b57, roughness: 0.6 }),
+      turtleSkin: new THREE.MeshStandardMaterial({ color: 0x8fdc9a, flatShading: true, roughness: 0.6 }),
+      turtleShell: new THREE.MeshStandardMaterial({ map: hexTex, roughness: 0.7, flatShading: true })
+    };
+
+    // Sistema de Fusión de Geometrías usando BufferGeometryUtils.mergeGeometries
+    const _vPos = new THREE.Vector3();
+    const _quat = new THREE.Quaternion();
+    const _vScl = new THREE.Vector3();
+    const _euler = new THREE.Euler();
+    const _mat4 = new THREE.Matrix4();
+
+    function createGeometryBatch() {
+      const buckets = new Map();
+      const batch = {
+        add(geo, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) {
+          const g = geo.index ? geo.toNonIndexed() : geo.clone();
+          if (g.attributes.uv === undefined) {
+            const count = g.attributes.position.count;
+            g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(count * 2), 2));
+          }
+          _mat4.compose(_vPos.set(x, y, z), _quat.setFromEuler(_euler.set(rx, ry, rz)), _vScl.set(sx, sy, sz));
+          g.applyMatrix4(_mat4);
+          if (!buckets.has(mat)) buckets.set(mat, []);
+          buckets.get(mat).push(g);
+          geo.dispose();
+          return batch;
+        },
+        box(w, h, d, mat, x, y, z) {
+          return batch.add(new THREE.BoxGeometry(w, h, d), mat, x, y, z);
+        },
+        cyl(rt, rb, h, mat, x, y, z, seg = 12) {
+          return batch.add(new THREE.CylinderGeometry(rt, rb, h, seg), mat, x, y, z);
+        },
+        flush(parent, castShadow = false, receiveShadow = true) {
+          buckets.forEach((geos, mat) => {
+            const merged = mergeGeometries(geos, false);
+            geos.forEach(g => g.dispose());
+            if (merged) {
+              const mesh = new THREE.Mesh(merged, mat);
+              mesh.castShadow = castShadow;
+              mesh.receiveShadow = receiveShadow;
+              parent.add(mesh);
+            }
+          });
+          buckets.clear();
+          return parent;
+        }
+      };
+      return batch;
+    }
+
+    /* =========================================================
+       BLOQUE 2: ARQUITECTURA DE CABINA (DOBLE VENTANA Y FUSIÓN)
+       ========================================================= */
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(9, 10),
+      new THREE.MeshStandardMaterial({ color: 0x04101c, emissive: 0x0a6070, emissiveIntensity: 0.45, roughness: 0.8 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.set(0, 0, -1);
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    {
+      const hr = 0.36, hw = Math.sqrt(3) * hr;
+      const hexInst = new THREE.InstancedMesh(
+        new THREE.CylinderGeometry(hr * 0.93, hr * 0.93, 0.05, 6),
+        new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.85, roughness: 0.35 }),
+        320
+      );
+      hexInst.receiveShadow = true;
+      const dummy = new THREE.Object3D(), col = new THREE.Color();
+      let idx = 0;
+      for (let r = 0; ; r++) {
+        const z = -5.7 + r * hr * 1.5;
+        if (z > 3.7) break;
+        for (let x = -4.5 + hw / 2 + (r % 2 ? hw / 2 : 0); x < 4.5 - hw / 2 + 0.01; x += hw) {
+          dummy.position.set(x, 0.025, z);
+          dummy.updateMatrix();
+          hexInst.setMatrixAt(idx, dummy.matrix);
+          hexInst.setColorAt(idx, col.setHSL(0.62, 0.4, 0.12 + Math.random() * 0.06));
+          idx++;
+        }
+      }
+      hexInst.count = idx;
+      hexInst.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, -1), 8);
+      scene.add(hexInst);
+    }
+
+    // Estructura de cabina fusionada con DOBLE VENTANA PANORÁMICA (Pilar central en X = 0)
+    const cabinBatch = createGeometryBatch();
+    cabinBatch.box(9, 0.1, 10, MAT.oscuro, 0, 3.45, -1);
+    cabinBatch.box(0.2, 3.5, 10, MAT.wallSide, -4.5, 1.75, -1);
+    cabinBatch.box(0.2, 3.5, 10, MAT.wallSide, 4.5, 1.75, -1);
+    cabinBatch.box(9, 3.5, 0.2, MAT.wallBack, 0, 1.75, 4);
+
+    // Muro frontal (z = -6): Antepecho inferior, dintel superior, columnas laterales y PILAR CENTRAL
+    cabinBatch.box(9, 0.9, 0.22, MAT.wallFront, 0, 0.45, -6);
+    cabinBatch.box(9, 0.65, 0.22, MAT.wallFront, 0, 3.12, -6);
+    cabinBatch.box(1.3, 1.95, 0.22, MAT.wallFront, -3.85, 1.87, -6);
+    cabinBatch.box(1.3, 1.95, 0.22, MAT.wallFront, 3.85, 1.87, -6);
+
+    // Pilar central divisor que crea dos ventanas panorámicas lado a lado
+    cabinBatch.box(0.62, 1.95, 0.26, MAT.metal, 0, 1.87, -6);
+    cabinBatch.box(0.24, 1.95, 0.32, MAT.laton, 0, 1.87, -5.98);
+    cabinBatch.box(0.06, 1.85, 0.04, MAT.emCyan, 0, 1.87, -5.81);
+
+    // Marcos de latón alrededor de ambas ventanas panorámicas
+    [-1.75, 1.75].forEach(wx => {
+      cabinBatch.box(2.9, 0.09, 0.28, MAT.laton, wx, 0.92, -5.96);
+      cabinBatch.box(2.9, 0.09, 0.28, MAT.laton, wx, 2.82, -5.96);
+      cabinBatch.box(0.09, 1.95, 0.28, MAT.laton, wx - 1.4, 1.87, -5.96);
+      cabinBatch.box(0.09, 1.95, 0.28, MAT.laton, wx + 1.4, 1.87, -5.96);
+    });
+
+    // Luces lineales de techo y zócalos
+    for (let i = -1; i <= 1; i++) {
+      cabinBatch.box(0.25, 0.05, 6, MAT.emIce, i * 2.6, 3.38, -1);
+    }
+    for (let z = -4; z <= 3; z += 2.3) {
+      [-4.38, 4.38].forEach(x => cabinBatch.box(0.12, 3.5, 0.3, MAT.metal, x, 1.75, z));
+    }
+    [-4.36, 4.36].forEach(x => cabinBatch.box(0.05, 0.06, 10, MAT.emCyan, x, 0.12, -1));
+    cabinBatch.box(9, 0.05, 0.05, MAT.emPink, 0, 0.12, 3.9);
+
+    cabinBatch.flush(scene, true, true);
+
+    // Cristales de las dos ventanas panorámicas
+    [-1.75, 1.75].forEach(wx => {
+      const pane = new THREE.Mesh(new THREE.PlaneGeometry(2.72, 1.84), MAT.cristal);
+      pane.position.set(wx, 1.87, -5.92);
+      scene.add(pane);
+    });
+
+    // Remaches instanciados en vigas (1 draw call)
+    {
+      const rivets = new THREE.InstancedMesh(new THREE.SphereGeometry(0.038, 6, 5), MAT.laton, 160);
+      const dummy = new THREE.Object3D();
+      let n = 0;
+      for (let z = -4; z <= 3; z += 2.3) {
+        [-1, 1].forEach(sd => [-0.09, 0.09].forEach(o => {
+          for (let y = 0.35; y < 3.3; y += 0.33) {
+            dummy.position.set(sd * 4.31, y, z + o);
+            dummy.updateMatrix();
+            rivets.setMatrixAt(n++, dummy.matrix);
+          }
+        }));
+      }
+      rivets.count = n;
+      rivets.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1.7, -0.5), 7);
+      scene.add(rivets);
+    }
+
+    // Cables curvados fusionados
+    const cableBatch = createGeometryBatch();
+    const addCable = pts => {
+      const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], p[1], p[2])));
+      cableBatch.add(new THREE.TubeGeometry(curve, 18, 0.024, 5), MAT.cable);
+    };
+    [-1, 1].forEach(s => {
+      addCable([[s * 2, 0.4, -5.15], [s * 1.6, 0.1, -4.9], [s * 1.2, 0.02, -4], [s * 1, 0.02, -2.9], [s * 0.8, 0.04, -2.1]]);
+      addCable([[s * 4, 0.9, -5.45], [s * 4.2, 1.6, -5.6], [s * 4.25, 2.6, -5.75], [s * 3.9, 3.35, -5.5]]);
+    });
+    cableBatch.flush(scene, false, true);
+
+    /* =========================================================
+       BLOQUE 3: ESPACIO EXTERIOR, PLANETAS INTERACTIVOS Y CONSTELACIONES J & B
+       ========================================================= */
+    const starCount = 850;
+    const starPos = new Float32Array(starCount * 3);
+    const starSeed = new Float32Array(starCount);
+    for (let i = 0; i < starCount; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const b = Math.random() * 1.5 - 0.45;
+      const r = 155;
+      starPos[i * 3] = Math.cos(a) * Math.cos(b) * r;
+      starPos[i * 3 + 1] = Math.sin(b) * r * 0.72;
+      starPos[i * 3 + 2] = -Math.abs(Math.sin(a) * Math.cos(b)) * r - 12;
+      starSeed[i] = Math.random() * 6.28;
+    }
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute("position", new THREE.BufferAttribute(starPos, 3));
+    starGeo.setAttribute("seed", new THREE.BufferAttribute(starSeed, 1));
+    const starMat = new THREE.ShaderMaterial({
+      uniforms: { uT: { value: 0 }, uPR: { value: renderer.getPixelRatio() } },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      vertexShader: `
+        attribute float seed;
+        uniform float uT;
+        uniform float uPR;
+        varying float vA;
+        void main() {
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          gl_PointSize = uPR * (1.7 + mod(seed, 2.0) * 1.3);
+          vA = 0.55 + 0.45 * sin(uT * 2.0 + seed * 9.0);
+        }
+      `,
+      fragmentShader: `
+        varying float vA;
+        void main() {
+          float d = length(gl_PointCoord - 0.5);
+          gl_FragColor = vec4(0.88, 0.94, 1.0, smoothstep(0.5, 0.1, d) * vA);
+        }
+      `
+    });
+    scene.add(new THREE.Points(starGeo, starMat));
+
+    // CONSTELACIONES DE AMOR ("J" por Jenifer y "B" por Bruce) con LineSegments + Estrellas Brillantes
+    function buildLoveConstellations() {
+      const ptsJ = [
+        [-1.2, 2.2], [1.2, 2.2],
+        [0.1, 2.2], [0.1, -1.3],
+        [0.1, -1.3], [-0.4, -2.1],
+        [-0.4, -2.1], [-1.1, -1.9],
+        [-1.1, -1.9], [-1.4, -1.2]
+      ];
+
+      const ptsB = [
+        [-1.1, 2.2], [-1.1, -2.2],
+        [-1.1, 2.2], [0.5, 2.2],
+        [0.5, 2.2], [1.1, 1.5],
+        [1.1, 1.5], [1.1, 0.6],
+        [1.1, 0.6], [0.4, 0.1],
+        [0.4, 0.1], [-1.1, 0.1],
+        [0.4, 0.1], [1.3, -0.5],
+        [1.3, -0.5], [1.3, -1.5],
+        [1.3, -1.5], [0.6, -2.2],
+        [0.6, -2.2], [-1.1, -2.2]
+      ];
+
+      const lineVertices = [];
+      const uniqueNodes = [];
+
+      const projectLetter = (pairs, offsetX, offsetY, offsetZ, scale) => {
+        const seenKey = new Set();
+        pairs.forEach(([lx, ly]) => {
+          const wx = offsetX + lx * scale;
+          const wy = offsetY + ly * scale;
+          const wz = offsetZ + Math.sin(lx + ly) * 1.4;
+          lineVertices.push(wx, wy, wz);
+          const key = `${lx},${ly}`;
+          if (!seenKey.has(key)) {
+            seenKey.add(key);
+            uniqueNodes.push(wx, wy, wz);
+          }
+        });
+      };
+
+      projectLetter(ptsJ, -22, 13, -78, 3.2);
+      projectLetter(ptsB, 22, 13, -78, 3.2);
+
+      const lineGeo = new THREE.BufferGeometry();
+      lineGeo.setAttribute('position', new THREE.Float32BufferAttribute(lineVertices, 3));
+      const lineMat = new THREE.LineBasicMaterial({
+        color: 0xff8fc0,
+        transparent: true,
+        opacity: 0.68,
+        blending: THREE.AdditiveBlending
+      });
+      const constLines = new THREE.LineSegments(lineGeo, lineMat);
+      scene.add(constLines);
+
+      const nodeGeo = new THREE.BufferGeometry();
+      nodeGeo.setAttribute('position', new THREE.Float32BufferAttribute(uniqueNodes, 3));
+      const nodeTex = makeTex(64, 64, (ctx) => {
+        const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+        g.addColorStop(0, 'rgba(255,255,255,1)');
+        g.addColorStop(0.35, 'rgba(255,180,230,0.85)');
+        g.addColorStop(1, 'rgba(79,224,255,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 64, 64);
+      });
+      const nodeMat = new THREE.PointsMaterial({
+        size: 3.8,
+        map: nodeTex,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+      const constStars = new THREE.Points(nodeGeo, nodeMat);
+      scene.add(constStars);
+
+      return { constLines, constStars };
+    }
+    const constellations = buildLoveConstellations();
+
+    // Planetas Interactivos (Jeni, Bruce, Luna Tortuga, Planeta Lejano)
+    const planets = [];
+    const planetMeshes = [];
+
+    function createPlanet(r, x, y, z, cols, seed, rotSpeed, planetIndex) {
+      const tex = makePlanetTex(cols, seed);
+      const mesh = new THREE.Mesh(
+        new THREE.SphereGeometry(r, 48, 32),
+        new THREE.MeshStandardMaterial({
+          map: tex,
+          emissive: 0xffffff,
+          emissiveMap: tex,
+          emissiveIntensity: 0.6,
+          roughness: 1
+        })
+      );
+      mesh.position.set(x, y, z);
+      mesh.userData = { planetIndex };
+      scene.add(mesh);
+
+      const atmo = new THREE.Mesh(
+        new THREE.SphereGeometry(r * 1.14, 28, 18),
+        new THREE.ShaderMaterial({
+          uniforms: { c: { value: new THREE.Color(cols[1]) } },
+          vertexShader: `
+            varying vec3 n;
+            void main() {
+              n = normalize(normalMatrix * normal);
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }
+          `,
+          fragmentShader: `
+            uniform vec3 c;
+            varying vec3 n;
+            void main() {
+              float i = pow(max(0.68 - dot(n, vec3(0.0, 0.0, 1.0)), 0.0), 3.0);
+              gl_FragColor = vec4(c * 2.0, 1.0) * i;
+            }
+          `,
+          side: THREE.BackSide,
+          blending: THREE.AdditiveBlending,
+          transparent: true,
+          depthWrite: false
+        })
+      );
+      atmo.position.copy(mesh.position);
+      scene.add(atmo);
+
+      planets.push({ mesh, speed: rotSpeed, baseScale: 1, pulse: 0 });
+      planetMeshes.push(mesh);
+      return mesh;
+    }
+
+    // 0: Planeta Jeni
+    const jeni = createPlanet(6.5, -13, 3.2, -36, ["#ff9fcf", "#ff5fa8", "#ffc3e0", "#d63f8e"], 3, 0.05, 0);
+    const jeniRing = new THREE.Mesh(
+      new THREE.RingGeometry(8.8, 12.2, 64),
+      new THREE.MeshBasicMaterial({ color: 0xffd0ea, side: THREE.DoubleSide, transparent: true, opacity: 0.58 })
+    );
+    jeniRing.position.copy(jeni.position);
+    jeniRing.rotation.set(1.25, 0.3, 0);
+    scene.add(jeniRing);
+
+    // 1: Planeta Bruce
+    createPlanet(3.6, 13.5, 4.2, -42, ["#7fc8ff", "#2f6fd8", "#9fe0ff", "#1b3f9a"], 5, 0.07, 1);
+
+    // 2: Luna Tortuga
+    createPlanet(2.4, 6.8, 8.2, -30, ["#9be8a8", "#3aa860", "#c8f5c0", "#2b7a48"], 7, 0.06, 2);
+
+    // 3: Planeta lejano
+    createPlanet(5.5, -24, -4, -75, ["#c9a0ff", "#7a4fd0", "#e0c8ff", "#4a2a90"], 11, 0.03, 3);
+
+    // Nebulosas suaves de fondo
+    const nebTex = makeTex(256, 256, (ctx) => {
+      ctx.fillStyle = "#000";
+      ctx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 36; i++) {
+        const px = 128 + (Math.random() - 0.5) * 130;
+        const py = 128 + (Math.random() - 0.5) * 130;
+        const r = 30 + Math.random() * 50;
+        const g = ctx.createRadialGradient(px, py, 0, px, py, r);
+        g.addColorStop(0, "rgba(255,255,255,0.22)");
+        g.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 256, 256);
+      }
+    });
+    const nebulae = [
+      [0xff4f9a, -32, 12, -110, 120],
+      [0x5a7bff, 38, -6, -120, 140],
+      [0x9a4fff, 0, 25, -130, 150]
+    ].map(([c, x, y, z, s]) => {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: nebTex, color: c, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.52
+      }));
+      sp.scale.set(s, s, 1);
+      sp.position.set(x, y, z);
+      scene.add(sp);
+      return sp;
+    });
+
+    // Estrellas fugaces
+    const shootingStars = [];
+    for (let i = 0; i < 3; i++) {
+      const m = new THREE.Mesh(
+        new THREE.PlaneGeometry(5, 0.06),
+        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending })
+      );
+      m.userData.t = -1 - i * 2;
+      m.rotation.z = 0.15;
+      scene.add(m);
+      shootingStars.push(m);
+    }
+
+    /* =========================================================
+       ELEMENTOS INTERIORES DE LA ESTACIÓN (HOLOGRAMA, CONSOLAS, TORTU, ROSA)
+       ========================================================= */
+    const holoGroup = new THREE.Group();
+    holoGroup.position.set(0, 0, -1.5);
+    scene.add(holoGroup);
+
+    const holoBase = createGeometryBatch();
+    holoBase.cyl(0.7, 0.85, 0.2, MAT.metal, 0, 0.1, 0, 28);
+    holoBase.cyl(0.95, 0.98, 0.05, MAT.oscuro, 0, 0.025, 0, 28);
+    holoBase.flush(holoGroup, true, true);
+
+    const holoRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.65, 0.03, 8, 36),
+      new THREE.MeshStandardMaterial({ color: 0x05060c, emissive: 0xff8fc0, emissiveIntensity: 2.4 })
+    );
+    holoRing.rotation.x = Math.PI / 2;
+    holoRing.position.y = 0.22;
+    holoGroup.add(holoRing);
+
+    const heartShape = new THREE.Shape();
+    heartShape.moveTo(0, -0.5);
+    heartShape.bezierCurveTo(-0.9, 0.1, -0.5, 0.8, 0, 0.35);
+    heartShape.bezierCurveTo(0.5, 0.8, 0.9, 0.1, 0, -0.5);
+    const heart = new THREE.Mesh(
+      new THREE.ExtrudeGeometry(heartShape, { depth: 0.18, bevelEnabled: true, bevelSize: 0.04, bevelThickness: 0.04 }),
+      new THREE.ShaderMaterial({
+        uniforms: { uT: { value: 0 } },
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        vertexShader: `
+          varying float vY;
+          varying vec3 vN;
+          void main() {
+            vY = position.y;
+            vN = normalize(normalMatrix * normal);
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform float uT;
+          varying float vY;
+          varying vec3 vN;
+          void main() {
+            float s = 0.5 + 0.5 * sin(vY * 70.0 - uT * 5.0);
+            float f = pow(1.0 - abs(vN.z), 1.5);
+            float a = 0.18 + 0.5 * f + 0.3 * s;
+            gl_FragColor = vec4(1.0, 0.55, 0.78, a);
+          }
+        `
+      })
+    );
+    heart.scale.setScalar(0.6);
+    heart.position.y = 1.3;
+    holoGroup.add(heart);
+
+    const wireHeart = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(0.55, 1),
+      new THREE.MeshBasicMaterial({ color: 0xffc0e0, wireframe: true, transparent: true, opacity: 0.35 })
+    );
+    wireHeart.position.y = 1.3;
+    holoGroup.add(wireHeart);
+
+    // Consolas Izquierda (Telescopio) y Derecha (Radio) con botones fusionados e InstancedMesh LEDs
+    const ledGeo = new THREE.SphereGeometry(0.028, 6, 4);
+    const screenPlaneGeo = new THREE.PlaneGeometry(1.32, 0.66);
+
+    function buildConsole(x, isRight) {
+      const g = new THREE.Group();
+      g.position.set(x, 0, -5.05);
+      scene.add(g);
+
+      const emMat = isRight ? MAT.emPink : MAT.emCyan;
+      const sx = isRight ? -0.3 : 0.45;
+      const b = createGeometryBatch();
+
+      b.box(2.5, 0.1, 0.9, MAT.oscuro, 0, 0.05, 0);
+      b.box(2.4, 0.7, 0.8, MAT.blanco, 0, 0.45, 0);
+      b.box(2.45, 0.05, 0.85, MAT.metal, 0, 0.82, 0);
+      [-1, 1].forEach(s => {
+        b.box(0.1, 0.6, 0.7, MAT.metal, s * 1.24, 0.45, 0);
+        b.box(0.06, 0.5, 0.04, MAT.laton, s * 1.02, 0.45, 0.41);
+      });
+      b.box(2.2, 0.14, 0.02, MAT.oscuro, 0, 0.32, 0.405);
+      b.box(2.3, 0.04, 0.02, emMat, 0, 0.12, 0.41);
+      b.box(0.6, 0.22, 0.03, MAT.metal, 0, 0.6, 0.41);
+      b.box(0.5, 0.22, 0.03, MAT.metal, 0.8, 0.6, 0.41);
+      b.box(0.4, 0.02, 0.005, emMat, 0.8, 0.6, 0.43);
+      b.box(0.12, 0.12, 0.1, MAT.metal, sx, 0.9, -0.12);
+      for (let i = 0; i < 6; i++) {
+        b.box(0.5, 0.015, 0.02, MAT.oscuro, -0.8, 0.5 + i * 0.04, 0.41);
+      }
+      [[-1.13, 0], [-1.13, 0.2], [1.13, 0.1], [1.13, -0.1]].forEach(([px, pz]) => {
+        b.cyl(0.05, 0.055, 0.04, MAT.metal, px, 0.865, pz, 10);
+      });
+      b.box(1.42, 0.76, 0.06, MAT.oscuro, sx, 1.3, -0.14);
+      b.flush(g, true, true);
+
+      const dummy = new THREE.Object3D();
+      const colors = [0xff3b3b, 0x3b8bff, 0x3bff7a];
+      const c = new THREE.Color();
+      const leds = new THREE.InstancedMesh(ledGeo, MAT.ledBasic, 22);
+      for (let i = 0; i < 22; i++) {
+        if (i < 12) dummy.position.set(-1 + i * 0.18, 0.87, 0.34);
+        else dummy.position.set(0.2 + (i - 12) * 0.09, 0.32, 0.42);
+        dummy.updateMatrix();
+        leds.setMatrixAt(i, dummy.matrix);
+        leds.setColorAt(i, c.setHex(colors[(i * 7) % 3]));
+      }
+      leds.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.7, 0.2), 1.7);
+      g.add(leds);
+
+      const scrTex = makeTex(512, 256, (ctx, w, h) => {
+        ctx.fillStyle = "#03121a";
+        ctx.fillRect(0, 0, w, h);
+        const col = isRight ? "#ff8fc0" : "#4fe0ff";
+        ctx.strokeStyle = col;
+        ctx.fillStyle = col;
+        ctx.globalAlpha = 0.22;
+        for (let i = 0; i <= w; i += 32) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, h); ctx.stroke(); }
+        for (let j = 0; j <= h; j += 32) { ctx.beginPath(); ctx.moveTo(0, j); ctx.lineTo(w, j); ctx.stroke(); }
+        ctx.globalAlpha = 1;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(6, 6, w - 12, h - 12);
+        ctx.font = "bold 18px monospace";
+        ctx.fillText(isRight ? "RADIO // 98.4 MHz" : "TELESCOPIO // ÓRBITA", 16, 32);
+        ctx.font = "11px monospace";
+        for (let i = 0; i < 9; i++) {
+          ctx.fillText((isRight ? "TX-" : "OBJ-") + (1000 + i * 37) + " " + "#".repeat(3 + (i * 5) % 9), 16, 56 + i * 15);
+        }
+      });
+      const scrMesh = new THREE.Mesh(
+        screenPlaneGeo,
+        new THREE.MeshStandardMaterial({ map: scrTex, emissive: 0xffffff, emissiveMap: scrTex, emissiveIntensity: 1.05, roughness: 0.4 })
+      );
+      scrMesh.position.set(sx, 1.3, -0.105);
+      scrMesh.rotation.x = -0.18;
+      g.add(scrMesh);
+
+      return g;
+    }
+    buildConsole(-3.2, false);
+    buildConsole(3.2, true);
+
+    // Telescopio físico
+    const telGroup = new THREE.Group();
+    telGroup.position.set(-3.95, 0.85, -5.1);
+    scene.add(telGroup);
+    {
+      const tb = createGeometryBatch();
+      tb.cyl(0.2, 0.26, 0.08, MAT.metal, 0, 0.04, 0);
+      tb.cyl(0.07, 0.09, 0.3, MAT.metal, 0, 0.23, 0);
+      [-1, 1].forEach(s => tb.box(0.04, 0.3, 0.1, MAT.metal, s * 0.13, 0.5, 0));
+      tb.box(0.3, 0.04, 0.1, MAT.metal, 0, 0.36, 0);
+      tb.flush(telGroup, false, true);
+
+      const tube = new THREE.Group();
+      tube.position.y = 0.55;
+      tube.rotation.x = -0.6;
+      telGroup.add(tube);
+      const tt = createGeometryBatch();
+      tt.cyl(0.1, 0.1, 0.9, MAT.blanco, 0, 0.3, 0);
+      tt.cyl(0.04, 0.04, 0.25, MAT.metal, 0, -0.25, 0);
+      tt.cyl(0.145, 0.11, 0.14, MAT.metal, 0, 0.82, 0);
+      tt.flush(tube, false, true);
+    }
+
+    // Antena Radio
+    const antBall = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), MAT.emPink);
+    antBall.position.set(3.7, 2.1, -5.3);
+    scene.add(antBall);
+    const antRod = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.2, 8), MAT.laton);
+    antRod.position.set(3.7, 1.5, -5.3);
+    scene.add(antRod);
+
+    // Tortu (Astronauta oficial)
+    const tortuGroup = new THREE.Group();
+    tortuGroup.position.set(1.9, 0, 0.6);
+    scene.add(tortuGroup);
+
+    const shell = new THREE.Mesh(new THREE.SphereGeometry(0.4, 12, 8), MAT.turtleShell);
+    shell.scale.set(1, 0.65, 1.15);
+    shell.position.y = 0.35;
+    shell.castShadow = true;
+    tortuGroup.add(shell);
+
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 6), MAT.turtleSkin);
+    head.position.set(0, 0.45, 0.5);
+    tortuGroup.add(head);
+
+    {
+      const legs = createGeometryBatch();
+      [[-0.25, 0.3], [0.25, 0.3], [-0.25, -0.3], [0.25, -0.3]].forEach(([lx, lz]) => {
+        legs.add(new THREE.SphereGeometry(0.1, 6, 5), MAT.turtleSkin, lx, 0.1, lz);
+      });
+      legs.flush(tortuGroup, false, true);
+    }
+
+    const helmet = new THREE.Mesh(
+      new THREE.SphereGeometry(0.26, 18, 12),
+      new THREE.MeshStandardMaterial({ color: 0xaaddff, transparent: true, opacity: 0.28, roughness: 0.1, metalness: 0.5 })
+    );
+    helmet.position.set(0, 0.5, 0.5);
+    tortuGroup.add(helmet);
+
+    const antGroup = new THREE.Group();
+    antGroup.position.set(0, 0.74, 0.5);
+    tortuGroup.add(antGroup);
+    {
+      const ab = createGeometryBatch();
+      [-1, 1].forEach(q => {
+        ab.add(new THREE.CylinderGeometry(0.008, 0.012, 0.28, 6).translate(0, 0.14, 0), MAT.laton, q * 0.1, 0, 0, 0, 0, -q * 0.35);
+        ab.add(new THREE.SphereGeometry(0.025, 8, 6), MAT.emPink, q * 0.196, 0.263, 0);
+      });
+      ab.flush(antGroup);
+    }
+
+    // Rosa de Jeni en cúpula
+    const rosePedestal = new THREE.Group();
+    rosePedestal.position.set(-3, 0, 1.5);
+    scene.add(rosePedestal);
+
+    const lathePts = [[0.46, 0], [0.47, 0.05], [0.38, 0.1], [0.33, 0.3], [0.33, 0.55], [0.4, 0.7], [0.42, 0.84], [0.36, 0.88], [0, 0.88]].map(p => new THREE.Vector2(p[0], p[1]));
+    const pdMesh = new THREE.Mesh(new THREE.LatheGeometry(lathePts, 24), MAT.blanco);
+    pdMesh.castShadow = true;
+    pdMesh.receiveShadow = true;
+    rosePedestal.add(pdMesh);
+
+    const roseTop = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.05, 24), MAT.laton);
+    roseTop.position.y = 0.92;
+    rosePedestal.add(roseTop);
+
+    const rose = new THREE.Group();
+    rose.position.y = 1.1;
+    rosePedestal.add(rose);
+    {
+      const rb = createGeometryBatch();
+      rb.cyl(0.015, 0.015, 0.35, MAT.stem, 0, 0.1, 0, 8);
+      for (let i = 0; i < 4; i++) {
+        for (let k = 0; k < 5; k++) {
+          const a = (k / 5) * Math.PI * 2 + i * 0.6;
+          const r = 0.09 - i * 0.02;
+          rb.add(
+            new THREE.SphereGeometry(0.07 - i * 0.012, 12, 8),
+            i < 3 ? MAT.petal1 : MAT.petal2,
+            Math.cos(a) * r, 0.3 + i * 0.015, Math.sin(a) * r,
+            0, -a, 0, 1, 1.25, 0.55
+          );
+        }
+      }
+      rb.flush(rose);
+    }
+    const dome = new THREE.Mesh(
+      new THREE.SphereGeometry(0.4, 24, 14, 0, Math.PI * 2, 0, Math.PI / 2),
+      new THREE.MeshStandardMaterial({ color: 0xcceeff, transparent: true, opacity: 0.18, roughness: 0.05, metalness: 0.3 })
+    );
+    dome.position.y = 0.95;
+    rosePedestal.add(dome);
+
+    // Palanca de salto estelar
+    const leverGroup = new THREE.Group();
+    leverGroup.position.set(4.28, 1.3, 1.8);
+    scene.add(leverGroup);
+    const lvBase = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.8, 0.5), MAT.metal);
+    leverGroup.add(lvBase);
+    const handleGroup = new THREE.Group();
+    handleGroup.position.set(-0.12, -0.15, 0);
+    leverGroup.add(handleGroup);
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.5, 10), MAT.laton);
+    arm.position.y = 0.25;
+    handleGroup.add(arm);
+    const knobMesh = new THREE.Mesh(new THREE.SphereGeometry(0.07, 14, 10), MAT.emPink);
+    knobMesh.position.y = 0.52;
+    handleGroup.add(knobMesh);
+
+    // Cuadro trasero de constelación
+    const backArtTex = makeTex(512, 256, (ctx, w, h) => {
+      ctx.fillStyle = "#050a1e";
+      ctx.fillRect(0, 0, w, h);
+      for (let i = 0; i < 160; i++) {
+        ctx.fillStyle = `rgba(255,255,255,${0.3 + Math.random() * 0.7})`;
+        ctx.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+      }
+      ctx.strokeStyle = "#ff8fc0";
+      ctx.lineWidth = 3;
+      ctx.fillStyle = "#ffd0ea";
+      const pts = [];
+      for (let a = 0; a <= 12; a++) {
+        const t = (a / 12) * Math.PI * 2;
+        const hx = 16 * Math.pow(Math.sin(t), 3);
+        const hy = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+        pts.push([w / 2 + hx * 6.5, h / 2 - hy * 6.5 + 5]);
+      }
+      ctx.beginPath();
+      pts.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
+      ctx.stroke();
+      ctx.font = "bold 17px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("CONSTELACIÓN DE " + D.nombre.toUpperCase(), w / 2, h - 12);
+    });
+    const frameBack = new THREE.Mesh(new THREE.BoxGeometry(4.4, 2.3, 0.06), MAT.laton);
+    frameBack.position.set(0, 1.9, 3.85);
+    scene.add(frameBack);
+    const picBack = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 2.1), new THREE.MeshBasicMaterial({ map: backArtTex }));
+    picBack.position.set(0, 1.9, 3.8);
+    picBack.rotation.y = Math.PI;
+    scene.add(picBack);
+
+    /* =========================================================
+       BLOQUE 4: AUDIO PROCEDURAL Y SISTEMA DIEGÉTICO 3D (TYPEWRITER)
+       ========================================================= */
+    let audioCtx = null;
+    let masterGain = null;
+
+    function toggleAudio() {
+      if (audioCtx) {
+        masterGain.gain.value = masterGain.gain.value ? 0 : 0.06;
+        $("snd").textContent = masterGain.gain.value ? "🔊" : "🔇";
+        return;
+      }
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0.06;
+      masterGain.connect(audioCtx.destination);
+
+      [110, 164.8, 220, 277.2, 329.6].forEach((freq, i) => {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        const lfo = audioCtx.createOscillator();
+        const lg = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = freq;
+        g.gain.value = 0.16;
+        lfo.frequency.value = 0.07 + i * 0.03;
+        lg.gain.value = 0.1;
+        lfo.connect(lg);
+        lg.connect(g.gain);
+        osc.connect(g);
+        g.connect(masterGain);
+        osc.start();
+        lfo.start();
+      });
+      $("snd").textContent = "🔊";
+    }
+
+    function playTypeBeep() {
+      if (!audioCtx || !masterGain.gain.value) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(760 + Math.random() * 140, now);
+      g.gain.setValueAtTime(0.35, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+      osc.connect(g);
+      g.connect(masterGain);
+      osc.start(now);
+      osc.stop(now + 0.045);
+    }
+
+    function playChime(freq = 660) {
+      if (!audioCtx || !masterGain.gain.value) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(freq * 1.5, now + 0.16);
+      g.gain.setValueAtTime(1.6, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+      osc.connect(g);
+      g.connect(masterGain);
+      osc.start(now);
+      osc.stop(now + 0.38);
+    }
+
+    $("snd").onclick = toggleAudio;
+
+    // PANTALLA HOLOGRÁFICA DIEGÉTICA 3D (Reemplaza los popups HTML)
+    const diegeticCanvas = document.createElement("canvas");
+    diegeticCanvas.width = 512;
+    diegeticCanvas.height = 512;
+    const dCtx = diegeticCanvas.getContext("2d");
+
+    const diegeticTex = new THREE.CanvasTexture(diegeticCanvas);
+    diegeticTex.colorSpace = THREE.SRGBColorSpace;
+    diegeticTex.minFilter = THREE.LinearFilter;
+
+    const diegeticScreen = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.18, 1.18),
+      new THREE.MeshBasicMaterial({
+        map: diegeticTex,
+        transparent: true,
+        opacity: 0.96,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      })
+    );
+    const holoFrame = new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.PlaneGeometry(1.22, 1.22)),
+      new THREE.LineBasicMaterial({ color: 0x4fe0ff, transparent: true, opacity: 0.85 })
+    );
+    diegeticScreen.add(holoFrame);
+    diegeticScreen.visible = false;
+    scene.add(diegeticScreen);
+
+    const typewriter = {
+      active: false,
+      title: "",
+      fullText: "",
+      charIndex: 0,
+      timer: 0,
+      speed: 0.032,
+      pageInfo: "",
+      needsRedraw: false
+    };
+
+    function renderDiegeticCanvas() {
+      const w = 512, h = 512;
+      dCtx.clearRect(0, 0, w, h);
+
+      const grad = dCtx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, "rgba(10, 16, 44, 0.93)");
+      grad.addColorStop(1, "rgba(24, 10, 42, 0.93)");
+      dCtx.fillStyle = grad;
+      dCtx.fillRect(8, 8, w - 16, h - 16);
+
+      dCtx.fillStyle = "rgba(79, 224, 255, 0.05)";
+      for (let y = 12; y < h - 12; y += 6) {
+        dCtx.fillRect(10, y, w - 20, 2);
+      }
+
+      dCtx.strokeStyle = "#ff8fc0";
+      dCtx.lineWidth = 4;
+      dCtx.strokeRect(10, 10, w - 20, h - 20);
+      dCtx.strokeStyle = "#4fe0ff";
+      dCtx.lineWidth = 1.5;
+      dCtx.strokeRect(18, 18, w - 36, h - 36);
+
+      dCtx.fillStyle = "#ff8fc0";
+      dCtx.font = "bold 24px system-ui, sans-serif";
+      dCtx.fillText(typewriter.title, 34, 62);
+
+      dCtx.strokeStyle = "rgba(255, 143, 192, 0.45)";
+      dCtx.beginPath();
+      dCtx.moveTo(34, 78);
+      dCtx.lineTo(w - 34, 78);
+      dCtx.stroke();
+
+      const visibleStr = typewriter.fullText.slice(0, typewriter.charIndex);
+      const cursor = typewriter.charIndex < typewriter.fullText.length ? "▌" : "";
+      const paragraphs = (visibleStr + cursor).split("\n");
+
+      dCtx.fillStyle = "#eaf0ff";
+      dCtx.font = "22px system-ui, sans-serif";
+      let cursorY = 122;
+      const maxWidth = w - 68;
+
+      paragraphs.forEach(para => {
+        const words = para.split(" ");
+        let line = "";
+        words.forEach(word => {
+          const testLine = line + word + " ";
+          if (dCtx.measureText(testLine).width > maxWidth && line !== "") {
+            dCtx.fillText(line, 34, cursorY);
+            line = word + " ";
+            cursorY += 32;
+          } else {
+            line = testLine;
+          }
+        });
+        dCtx.fillText(line, 34, cursorY);
+        cursorY += 36;
+      });
+
+      dCtx.fillStyle = "#4fe0ff";
+      dCtx.font = "bold 17px monospace";
+      dCtx.fillText(typewriter.pageInfo, 34, h - 34);
+
+      const promptLabel = typewriter.charIndex < typewriter.fullText.length
+        ? "[ BOTÓN: COMPLETAR ]"
+        : "[ BOTÓN: CONTINUAR › ]";
+      dCtx.textAlign = "right";
+      dCtx.fillText(promptLabel, w - 34, h - 34);
+      dCtx.textAlign = "left";
+
+      diegeticTex.needsUpdate = true;
+    }
+
+    function openDiegeticMessage(title, text, pageStr) {
+      typewriter.active = true;
+      typewriter.title = title;
+      typewriter.fullText = text;
+      typewriter.charIndex = 0;
+      typewriter.timer = 0;
+      typewriter.pageInfo = pageStr;
+      diegeticScreen.visible = true;
+      renderDiegeticCanvas();
+      playChime(660);
+    }
+
+    function closeDiegeticMessage() {
+      typewriter.active = false;
+      diegeticScreen.visible = false;
+    }
+
+    /* =========================================================
+       BLOQUE 5: INTERACCIÓN RAYCASTER (SOLO CLICK/TOUCH) Y PROGRESO
+       ========================================================= */
+    const seen = new Set();
+    let shake = 0;
+    let jumpT = 0;
+    let jumpCycle = 0;
+    let finTriggered = false;
+
+    const sets = {
+      tel: { n: "Telescopio", it: D.telescopio.map(a => [a.t, a.p]) },
+      rad: { n: "Radio", it: D.radio.map((p, i) => ["📻 Transmisión " + (i + 1), p + (i === D.radio.length - 1 ? "\n" + D.firma : "")]) },
+      tor: { n: "Tortu", it: D.tortuga.map(p => ["🐢 Tortu", p]) },
+      holo: { n: "Holograma", it: [["💗 Corazón de la nave", "Llevamos " + dias + " días de misión,\ncomandante " + D.nombre + ".\nTodo el sistema funciona\ngracias a ti. " + D.firma]] },
+      rosa: { n: "Rosa", it: [
+        ["🌹 La rosa de Jeni", "Esta rosa no se marchita.\nSolo florece más\ncada vez que sonríes."],
+        ["🌹 Instrucciones de cuidado", "Riégala con abrazos,\nmírala con cariño\ny recuerda que es tuya."]
+      ]},
+      salto: {
+        n: "Salto",
+        fx: () => {
+          shake = 1.1;
+          jumpT = 2.5;
+          $("fl").style.opacity = 1;
+          setTimeout(() => ($("fl").style.opacity = 0), 350);
+          playChime(320);
+        },
+        it: [
+          ["🚀 Salto a Planeta Jeni", "Coordenadas fijadas:\ndonde estés tú.\nLlegada estimada: ahora."],
+          ["🚀 Salto a Luna Tortuga", "Destino: despacio y juntos.\nCombustible: risas."],
+          ["🚀 Salto a Planeta Bruce", "Aquí aterrizo yo\ncada vez que me escribes."],
+          ["🚀 Salto al futuro", "No sé qué hay allí,\npero te veo a ti.\n" + D.firma]
+        ]
+      },
+      fin: { n: "Final", it: [["🌌 Misión cumplida", "Descubriste todos los secretos\nde la nave, " + D.nombre + ".\nEl mayor descubrimiento\nsiempre fuiste tú. " + D.firma]] }
+    };
+    for (const k in sets) sets[k].k = k;
+
+    const spots = [
+      [-3.2, -4.3, "Mirar telescopio", "tel"],
+      [3.2, -4.3, "Escuchar radio", "rad"],
+      [1.9, 0.6, "Hablar con Tortu", "tor"],
+      [0, -1.5, "Ver holograma", "holo"],
+      [-3, 1.5, "Ver la rosa", "rosa"],
+      [3.7, 1.8, "Salto estelar", "salto"]
+    ];
+
+    let nearSpot = null;
+    let currentSet = null;
+    let currentIdx = 0;
+
+    function triggerCurrentPage() {
+      const item = currentSet.it[currentIdx];
+      if (currentSet.k !== "fin") {
+        seen.add(currentSet.k);
+        $("prog").textContent = "✦ Descubrimientos " + seen.size + "/6";
+      }
+      openDiegeticMessage(
+        item[0],
+        item[1],
+        `REGISTRO ${currentIdx + 1}/${currentSet.it.length}`
+      );
+    }
+
+    // Botón físico de acción en pantalla: inicia interacción, completa texto o avanza página
+    $("act").onclick = () => {
+      if (!audioCtx) toggleAudio();
+
+      if (currentSet && typewriter.active) {
+        if (typewriter.charIndex < typewriter.fullText.length) {
+          typewriter.charIndex = typewriter.fullText.length;
+          renderDiegeticCanvas();
+          return;
+        }
+        if (currentIdx + 1 < currentSet.it.length) {
+          currentIdx++;
+          triggerCurrentPage();
+        } else {
+          const finishedKey = currentSet.k;
+          currentSet = null;
+          closeDiegeticMessage();
+          if (seen.size >= 6 && !finTriggered && finishedKey !== "fin") {
+            finTriggered = true;
+            setTimeout(() => {
+              currentSet = sets.fin;
+              currentIdx = 0;
+              triggerCurrentPage();
+            }, 500);
+          }
+        }
+        return;
+      }
+
+      if (nearSpot) {
+        currentSet = sets[nearSpot[3]];
+        currentIdx = currentSet.k === "salto" ? (jumpCycle++) % currentSet.it.length : 0;
+        if (currentSet.fx) currentSet.fx();
+        triggerCurrentPage();
+      }
+    };
+
+    // Raycaster EFICIENTE: Solo se ejecuta en evento touch/click (NO en el bucle de render)
+    const raycaster = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2();
+
+    function checkPlanetTap(clientX, clientY) {
+      // Guarda de UX: si ya hay un mensaje abierto, no interrumpir con un toque accidental a planetas
+      if (typewriter.active) return;
+
+      pointerNDC.x = (clientX / window.innerWidth) * 2 - 1;
+      pointerNDC.y = -(clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointerNDC, camera);
+
+      const hits = raycaster.intersectObjects(planetMeshes, false);
+      if (hits.length > 0) {
+        const hitMesh = hits[0].object;
+        const pIdx = hitMesh.userData.planetIndex;
+        if (planets[pIdx]) planets[pIdx].pulse = 1.0;
+
+        currentSet = sets.tel;
+        currentIdx = pIdx;
+        const data = D.telescopio[pIdx];
+        seen.add("tel");
+        $("prog").textContent = "✦ Descubrimientos " + seen.size + "/6";
+        openDiegeticMessage(
+          "📡 CONEXIÓN: " + data.t,
+          data.p,
+          `ENLACE PLANETARIO ${pIdx + 1}/${D.telescopio.length}`
+        );
+      }
+    }
+
+    /* =========================================================
+       CONTROLES TÁCTILES, ORIENTACIÓN Y RESIZE
+       ========================================================= */
+    let yaw = 0, pitch = 0;
+    let jx = 0, jy = 0, joyPointerId = null;
+    let lookPointerId = null, startX = 0, startY = 0, lastX = 0, lastY = 0;
+    let runMode = false;
+    const keys = {};
+
+    $("run").onclick = () => {
+      runMode = !runMode;
+      $("run").style.background = runMode ? "var(--ac)" : "var(--glass)";
+    };
+
+    const joyEl = $("joy");
+    const knobEl = $("knob");
+
+    function updateJoystick(e) {
+      const rect = joyEl.getBoundingClientRect();
+      const radius = rect.width / 2;
+      let dx = e.clientX - rect.left - radius;
+      let dy = e.clientY - rect.top - radius;
+      const dist = Math.hypot(dx, dy);
+      if (dist > radius) {
+        dx = (dx / dist) * radius;
+        dy = (dy / dist) * radius;
+      }
+      knobEl.style.transform = `translate(${dx}px, ${dy}px)`;
+      jx = dx / radius;
+      jy = dy / radius;
+      const mag = Math.hypot(jx, jy);
+      if (mag < 0.15) {
+        jx = jy = 0;
+      } else {
+        const norm = Math.min(1, (mag - 0.15) / 0.85);
+        jx = (jx / mag) * norm;
+        jy = (jy / mag) * norm;
+      }
+    }
+
+    function resetJoystick() {
+      joyPointerId = null;
+      jx = jy = 0;
+      knobEl.style.transform = "";
+    }
+
+    joyEl.addEventListener("pointerdown", e => {
+      joyPointerId = e.pointerId;
+      joyEl.setPointerCapture(joyPointerId);
+      updateJoystick(e);
+    });
+    joyEl.addEventListener("pointermove", e => {
+      if (e.pointerId === joyPointerId) updateJoystick(e);
+    });
+    joyEl.addEventListener("pointerup", e => {
+      if (e.pointerId === joyPointerId) resetJoystick();
+    });
+    joyEl.addEventListener("pointercancel", resetJoystick);
+    joyEl.addEventListener("lostpointercapture", resetJoystick);
+
+    canvas.addEventListener("pointerdown", e => {
+      lookPointerId = e.pointerId;
+      startX = lastX = e.clientX;
+      startY = lastY = e.clientY;
+      canvas.setPointerCapture(lookPointerId);
+      if (!audioCtx) toggleAudio();
+      $("hint").style.opacity = 0;
+    });
+
+    canvas.addEventListener("pointermove", e => {
+      if (e.pointerId !== lookPointerId) return;
+      yaw -= (e.clientX - lastX) * 0.0052;
+      pitch = Math.max(-1.15, Math.min(1.15, pitch - (e.clientY - lastY) * 0.0052));
+      lastX = e.clientX;
+      lastY = e.clientY;
+    });
+
+    canvas.addEventListener("pointerup", e => {
+      if (e.pointerId !== lookPointerId) return;
+      lookPointerId = null;
+      if (Math.hypot(e.clientX - startX, e.clientY - startY) < 10) {
+        checkPlanetTap(e.clientX, e.clientY);
+      }
+    });
+
+    canvas.addEventListener("pointercancel", () => { lookPointerId = null; });
+
+    window.addEventListener("keydown", e => {
+      keys[e.code] = 1;
+      if (e.code === "KeyE" || e.code === "Enter" || e.code === "Space") $("act").click();
+    });
+    window.addEventListener("keyup", e => { keys[e.code] = 0; });
+
+    const portraitMQ = window.matchMedia("(orientation: portrait)");
+    function handleResize() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      camera.aspect = w / h;
+      camera.fov = portraitMQ.matches ? 74 : 65;
+      camera.updateProjectionMatrix();
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(w, h, false);
+    }
+    window.addEventListener("resize", handleResize);
+    portraitMQ.addEventListener("change", handleResize);
+    handleResize();
+
+    setTimeout(() => { $("hint").style.opacity = 0; }, 9000);
+
+    /* =========================================================
+       BUCLE DE RENDER (60 FPS, GRAVEDAD CERO Y PROPULSORES)
+       ========================================================= */
+    const clock = new THREE.Clock();
+    const COLLIDERS = [[0, -1.5, 1.05], [-3, 1.5, 0.6], [1.9, 0.6, 0.55]];
+    const forwardVec = new THREE.Vector3();
+    let vx = 0, vz = 0;
+    let sYaw = 0, sPit = 0;
+
+    let nextThrusterTime = 11.0;
+    let thrusterShakeTimer = 0;
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const t = clock.elapsedTime;
+
+      // 1. Movimiento del jugador en la estación
+      let moveX = jx + ((keys.KeyD || keys.ArrowRight) ? 1 : 0) - ((keys.KeyA || keys.ArrowLeft) ? 1 : 0);
+      let moveZ = jy + ((keys.KeyS || keys.ArrowDown) ? 1 : 0) - ((keys.KeyW || keys.ArrowUp) ? 1 : 0);
+      const moveLen = Math.hypot(moveX, moveZ);
+      if (moveLen > 1) { moveX /= moveLen; moveZ /= moveLen; }
+
+      const speed = (runMode || keys.ShiftLeft) ? 4.0 : 2.3;
+      const accel = Math.min(1, dt * 18);
+      vx += (moveX * speed - vx) * accel;
+      vz += (moveZ * speed - vz) * accel;
+
+      const sinY = Math.sin(yaw), cosY = Math.cos(yaw);
+      camera.position.x += (vx * cosY + vz * sinY) * dt;
+      camera.position.z += (-vx * sinY + vz * cosY) * dt;
+
+      camera.position.x = Math.max(-4.0, Math.min(4.0, camera.position.x));
+      camera.position.z = Math.max(-4.3, Math.min(3.4, camera.position.z));
+      COLLIDERS.forEach(([cx, cz, cr]) => {
+        const dx = camera.position.x - cx;
+        const dz = camera.position.z - cz;
+        const d = Math.hypot(dx, dz) || 0.01;
+        if (d < cr) {
+          camera.position.x = cx + (dx / d) * cr;
+          camera.position.z = cz + (dz / d) * cr;
+        }
+      });
+
+      // 2. Sensación de Movimiento: Gravedad Cero + Encendido periódico de propulsores
+      const zeroGFloatY = Math.sin(t * 1.45) * 0.035;
+      const zeroGRoll = Math.sin(t * 0.95) * 0.014;
+      camera.position.y = 1.6 + zeroGFloatY;
+
+      if (t >= nextThrusterTime) {
+        thrusterShakeTimer = 1.0;
+        nextThrusterTime = t + 10.0 + Math.random() * 5.0;
+      }
+
+      let engineShake = 0;
+      if (thrusterShakeTimer > 0) {
+        thrusterShakeTimer = Math.max(0, thrusterShakeTimer - dt);
+        engineShake = Math.sin(thrusterShakeTimer * Math.PI) * 0.0045;
+      }
+
+      const totalShake = shake * 0.012 + engineShake;
+      sYaw += (yaw - sYaw) * Math.min(1, dt * 28);
+      sPit += (pitch - sPit) * Math.min(1, dt * 28);
+
+      camera.rotation.set(
+        sPit + totalShake * Math.sin(t * 58),
+        sYaw + totalShake * Math.cos(t * 51),
+        zeroGRoll + totalShake * Math.sin(t * 64)
+      );
+
+      // 3. Actualización de Máquina de Escribir 3D (Typewriter Diegético)
+      if (typewriter.active) {
+        if (typewriter.charIndex < typewriter.fullText.length) {
+          typewriter.timer += dt;
+          while (typewriter.timer >= typewriter.speed && typewriter.charIndex < typewriter.fullText.length) {
+            typewriter.timer -= typewriter.speed;
+            typewriter.charIndex++;
+            const ch = typewriter.fullText[typewriter.charIndex - 1];
+            if (ch && ch !== " " && ch !== "\n" && typewriter.charIndex % 2 === 1) {
+              playTypeBeep();
+            }
+            typewriter.needsRedraw = true;
+          }
+          if (typewriter.needsRedraw) {
+            renderDiegeticCanvas();
+            typewriter.needsRedraw = false;
+          }
+        }
+
+        camera.getWorldDirection(forwardVec);
+        diegeticScreen.position.copy(camera.position)
+          .addScaledVector(forwardVec, 1.55)
+          .add(new THREE.Vector3(0, -0.06 + Math.sin(t * 2.2) * 0.012, 0));
+        diegeticScreen.lookAt(camera.position);
+      }
+
+      // 4. Detección de cercanía a consolas y estado del Botón Físico de Acción
+      nearSpot = null;
+      let bestDist = 1.95;
+      spots.forEach(sp => {
+        const d = Math.hypot(camera.position.x - sp[0], camera.position.z - sp[1]);
+        if (d < bestDist) {
+          bestDist = d;
+          nearSpot = sp;
+        }
+      });
+
+      const actBtn = $("act");
+      let btnLabel = "";
+      if (typewriter.active) {
+        btnLabel = typewriter.charIndex < typewriter.fullText.length ? "⏩ Completar texto" : "Siguiente ›";
+      } else if (nearSpot) {
+        btnLabel = nearSpot[2];
+      }
+
+      if (actBtn._label !== btnLabel) {
+        actBtn._label = btnLabel;
+        actBtn.style.display = btnLabel ? "block" : "none";
+        if (btnLabel) actBtn.textContent = btnLabel;
+      }
+
+      // 5. Animaciones ambientales
+      const fy = 1.3 + Math.sin(t * 1.6) * 0.065;
+      heart.material.uniforms.uT.value = t;
+      heart.position.y = fy;
+      heart.rotation.y = t * 0.8;
+      wireHeart.position.y = fy;
+      wireHeart.rotation.y = -t * 0.5;
+      holoRing.material.emissiveIntensity = 2.0 + Math.sin(t * 3.0) * 0.5;
+
+      starMat.uniforms.uT.value = t;
+      constellations.constLines.material.opacity = 0.52 + Math.sin(t * 2.2) * 0.22;
+
+      planets.forEach(p => {
+        p.mesh.rotation.y += p.speed * dt * (1 + jumpT * 28);
+        if (p.pulse > 0) {
+          p.pulse = Math.max(0, p.pulse - dt * 1.8);
+          const s = 1 + Math.sin(p.pulse * Math.PI) * 0.14;
+          p.mesh.scale.setScalar(s);
+        }
+      });
+      jeniRing.rotation.z += 0.015 * dt;
+
+      nebulae.forEach((n, i) => { n.material.rotation = t * 0.01 * (i + 1); });
+
+      shootingStars.forEach(m => {
+        const u = m.userData;
+        u.t += dt;
+        if (u.t > 0 && u.t < 1.2) {
+          m.position.set(18 - u.t * 30, 8 - u.t * 3 - (u.i || 0), -60);
+          m.material.opacity = Math.sin((u.t / 1.2) * Math.PI);
+        } else {
+          m.material.opacity = 0;
+          if (u.t >= 1.2) {
+            u.t = -(2 + Math.random() * 4);
+            u.i = Math.random() * 3;
+          }
+        }
+      });
+
+      tortuGroup.position.y = Math.sin(t * 1.5) * 0.02;
+      tortuGroup.rotation.y = Math.sin(t * 0.6) * 0.5 - 0.3;
+      antGroup.rotation.z = Math.sin(t * 2.2) * 0.06;
+
+      rose.rotation.y = t * 0.4;
+      handleGroup.rotation.z += ((jumpT > 0 ? -0.9 : 0.5) - handleGroup.rotation.z) * Math.min(1, dt * 6);
+      antBall.material.emissiveIntensity = 2.4 + Math.sin(t * 6) * 1.4;
+
+      jumpT = Math.max(0, jumpT - dt);
+      shake = Math.max(0, shake - dt * 0.5);
+
+      renderer.render(scene, camera);
+    }
+
+    animate();
+  </script>
+</body>
+</html>
